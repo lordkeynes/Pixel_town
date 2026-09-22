@@ -1,0 +1,57 @@
+{
+  "name": "pixel-town",
+  "author": "Keynes",
+  "version": "1.4.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {
+    "@rebble/clay": "^1.0.8"
+  },
+  "pebble": {
+    "displayName": "Pixel Town",
+    "uuid": "a248a536-f3b1-4fa4-a6c8-ff3213e41c93",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery",
+      "basalt",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "location",
+      "configurable"
+    ],
+    "messageKeys": [
+      "TEMPERATURE",
+      "CONDITIONS",
+      "WEATHER_CODE",
+      "CLOUD_COVER",
+      "SUNRISE",
+      "SUNSET",
+      "REQUEST_WEATHER",
+      "TempUnit",
+      "TimeFormat",
+      "UseGPS",
+      "ZipCode",
+      "ShowBattery",
+      "ShowSunTimes",
+      "ShowWeather",
+      "ShowHolidays"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "IMAGE_MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        }
+      ]
+    }
+  }
+}
