@@ -13,7 +13,7 @@ var Clay = require('@rebble/clay');
 var clayConfig = require('./config');
 var clay = new Clay(clayConfig);
 
-var DEFAULT_ZIP = '45423';
+var DEFAULT_ZIP = '10019';
 
 // ---------------------------------------------------------------------------
 // helpers
@@ -84,7 +84,7 @@ function sendToPebble(dict) {
 }
 
 // ---------------------------------------------------------------------------
-// location: ZIP code (default) or phone GPS
+// location: phone GPS (default) or ZIP code
 // ---------------------------------------------------------------------------
 
 function locateByGps(onOk, onErr) {
@@ -112,7 +112,8 @@ function resolveLocation(onOk) {
   var s = getSettings();
   var zip = String(s.ZipCode === undefined ? DEFAULT_ZIP : s.ZipCode).trim();
 
-  if (s.UseGPS) {
+  // GPS unless turned off: Clay stores nothing until the page is first saved.
+  if (s.UseGPS !== false) {
     // Fall back to the ZIP if GPS is unavailable (denied, indoors, etc.)
     locateByGps(onOk, function (why) {
       console.log('GPS failed (' + why + '), falling back to ZIP ' + zip);

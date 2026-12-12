@@ -40,15 +40,15 @@ module.exports = [
         "messageKey": "UseGPS",
         "label": "Use phone GPS",
         "description": "Off uses the ZIP code below.",
-        "defaultValue": false
+        "defaultValue": true
       },
       {
         "type": "input",
         "messageKey": "ZipCode",
         "label": "ZIP code",
-        "defaultValue": "45423",
+        "defaultValue": "10019",
         "attributes": {
-          "placeholder": "45423",
+          "placeholder": "10019",
           "type": "text",
           "maxlength": "5"
         }
