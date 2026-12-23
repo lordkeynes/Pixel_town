@@ -730,6 +730,7 @@ static bool snow_on_ground(void) { return s_season == SEA_WINTER; }
 //     Memorial Day    Sat..Mon          the long weekend
 //     Fourth of July  Jul 4 +/- 3       a week
 //     Labor Day       Sat..Mon          the long weekend
+//     Pride           all June
 //     Halloween       all October
 //     Thanksgiving    Thu +/- 3
 //     Christmas       all December
@@ -741,7 +742,9 @@ static bool snow_on_ground(void) { return s_season == SEA_WINTER; }
 
 typedef enum {
     HOL_NONE, HOL_VALENTINES, HOL_MEMORIAL, HOL_JULY4, HOL_LABOR,
-    HOL_HALLOWEEN, HOL_THANKSGIVING, HOL_CHRISTMAS, HOL_NEW_YEAR
+    HOL_HALLOWEEN, HOL_THANKSGIVING, HOL_CHRISTMAS, HOL_NEW_YEAR,
+    HOL_PRIDE           // appended, so the earlier values (and the tools'
+                        // name tables) keep their numbers
 } Holiday;
 
 static Holiday s_holiday = HOL_NONE;
@@ -791,6 +794,9 @@ static void update_holiday(int cur_min, int sunrise_min, int sunset_min) {
             if (day >= monday - 2 && day <= monday) s_holiday = HOL_MEMORIAL;
             break;
         }
+        case 6:
+            s_holiday = HOL_PRIDE;
+            break;
         case 7:
             if (day >= 1 && day <= 7) {
                 s_holiday = HOL_JULY4;
@@ -2432,6 +2438,14 @@ static void draw_us_flag(GContext *ctx, int x, int y) {
     px(ctx, x + 3, y + 2, HOL_WHITE);
 }
 
+// Six-stripe rainbow flag on a pole, the same footprint as draw_us_flag.
+static void draw_pride_flag(GContext *ctx, int x, int y) {
+    static const RGB STRIPES[6] = {{255,0,0}, {255,170,0}, {255,255,0},
+                                   {0,170,0}, {0,85,255}, {170,0,170}};
+    vline(ctx, x, y, y + 10, (RGB){85, 85, 0});
+    for (int k = 0; k < 6; k++) hline(ctx, x + 1, x + 10, y + k, STRIPES[k]);
+}
+
 static void draw_firework(GContext *ctx, int cx, int cy, int r, RGB c) {
     for (int a = 0; a < 360; a += 30) {
         int32_t rad = DEG_TO_TRIGANGLE(a);
@@ -2522,6 +2536,8 @@ static void draw_holiday_facades(GContext *ctx, SkyPhase phase) {
     static const RGB LOVE[2]    = {{255,85,85}, {255,255,255}};
     static const RGB XMAS[4]    = {{255,0,0}, {0,170,0}, {255,255,85}, {85,170,255}};
     static const RGB NYE[2]     = {{255,255,85}, {255,255,255}};
+    static const RGB RAINBOW[6] = {{255,0,0}, {255,170,0}, {255,255,0},
+                                   {0,170,0}, {0,85,255}, {170,0,170}};
 
     for (int i = 0; i < SHOP_COUNT; i++) {
         const Shop *sh = &SHOPS[i];
@@ -2539,6 +2555,10 @@ static void draw_holiday_facades(GContext *ctx, SkyPhase phase) {
             case HOL_JULY4:
                 draw_swag(ctx, x0, x1, sy, PATRIOT, 3, 5);
                 draw_us_flag(ctx, cx - 5, MOTIF_Y - 4);
+                break;
+            case HOL_PRIDE:
+                draw_swag(ctx, x0, x1, sy, RAINBOW, 6, 4);
+                draw_pride_flag(ctx, cx - 5, MOTIF_Y - 4);
                 break;
             case HOL_HALLOWEEN:
                 draw_swag(ctx, x0, x1, sy, HALLOW, 2, 4);
@@ -2600,6 +2620,8 @@ static void draw_holiday_street(GContext *ctx, SkyPhase phase) {
 static void draw_holiday_front(GContext *ctx, SkyPhase phase) {
     static const RGB HALLOW[3] = {{255,170,0}, {85,0,85}, {0,0,0}};
     static const RGB PATRIOT[4] = {{255,0,0}, {255,255,255}, {0,0,170}, {255,255,85}};
+    static const RGB RAINBOW[6] = {{255,0,0}, {255,170,0}, {255,255,0},
+                                   {0,170,0}, {0,85,255}, {170,0,170}};
 
     switch (s_holiday) {
         case HOL_VALENTINES:
@@ -2620,6 +2642,11 @@ static void draw_holiday_front(GContext *ctx, SkyPhase phase) {
             draw_pennants(ctx, PENNANT_Y, PATRIOT, 4, phase, 4);
             draw_banner(ctx, BANNER_Y, "JULY 4TH", (RGB){170, 0, 0},
                         (RGB){255, 255, 170}, phase);
+            break;
+        case HOL_PRIDE:
+            draw_pennants(ctx, PENNANT_Y, RAINBOW, 6, phase, 4);
+            draw_banner(ctx, BANNER_Y, "PRIDE", (RGB){170, 0, 170},
+                        HOL_WHITE, phase);
             break;
         case HOL_HALLOWEEN:
             draw_pennants(ctx, PENNANT_Y, HALLOW, 3, phase, 6);

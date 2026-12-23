@@ -319,6 +319,10 @@ int main(void) {
         {2027,  5, 31, HOL_MEMORIAL,    "Memorial Mon 2027 (May 31)"},
         {2027,  5, 29, HOL_MEMORIAL,    "Memorial Sat 2027"},
         {2027,  5, 28, HOL_NONE,        "Friday before, 2027"},
+        /* Pride: all June */
+        {2026,  5, 31, HOL_NONE,        "May 31 is before Pride"},
+        {2026,  6,  1, HOL_PRIDE,       "Jun 1 opens Pride Month"},
+        {2026,  6, 30, HOL_PRIDE,       "Jun 30 closes it"},
         /* Fourth: Jul 1..7 */
         {2026,  7,  1, HOL_JULY4,       "Jul 1 opens the week"},
         {2026,  7,  4, HOL_JULY4,       "the Fourth itself"},
@@ -402,7 +406,7 @@ int main(void) {
         for (int d = 1; d <= 28; d++) {
             g_now = utc(2026, mon, d, 17, 0);
             update_holiday(NOON, RISE, SET);
-            CHECK(s_holiday >= HOL_NONE && s_holiday <= HOL_NEW_YEAR,
+            CHECK(s_holiday >= HOL_NONE && s_holiday <= HOL_PRIDE,
                   "holiday in range");
         }
     }

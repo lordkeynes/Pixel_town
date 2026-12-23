@@ -28,7 +28,7 @@ SRC = os.path.join(HERE, "..", "src", "c", "main.c")
 
 FUNCS = ["first_weekday_of_month", "last_weekday_of_month", "update_holiday"]
 NAMES = ["none", "Valentine's", "Memorial Day", "Fourth of July", "Labor Day",
-         "Halloween", "Thanksgiving", "Christmas", "New Year"]
+         "Halloween", "Thanksgiving", "Christmas", "New Year", "Pride"]
 
 
 def extract(src, name):
