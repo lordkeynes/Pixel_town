@@ -9,12 +9,12 @@ Everything here is ready to upload. **Nothing has been published** — see
 |---|---|
 | Name | Pixel Town |
 | Author | Keynes |
-| Version | 1.4.0 |
+| Version | 1.6.0 |
 | UUID | `a248a536-f3b1-4fa4-a6c8-ff3213e41c93` |
 | Platforms | emery (Pebble Time 2 / Core Time 2, 200×228)<br>basalt (Pebble Time / Time Steel, 144×168)<br>gabbro (round, 260×260) |
 | Type | Watchface |
 | Capabilities | location, configurable |
-| File | `pixel-town-1.4.0.pbw` (400 KB) |
+| File | `publish/pixel-town-1.6.0.pbw` |
 
 ## Suggested category
 
