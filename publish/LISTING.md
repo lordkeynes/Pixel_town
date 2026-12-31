@@ -9,12 +9,12 @@ Everything here is ready to upload. **Nothing has been published** — see
 |---|---|
 | Name | Pixel Town |
 | Author | Keynes |
-| Version | 1.6.0 |
+| Version | 1.7.0 |
 | UUID | `a248a536-f3b1-4fa4-a6c8-ff3213e41c93` |
 | Platforms | emery (Pebble Time 2 / Core Time 2, 200×228)<br>basalt (Pebble Time / Time Steel, 144×168)<br>gabbro (round, 260×260) |
 | Type | Watchface |
 | Capabilities | location, configurable |
-| File | `publish/pixel-town-1.6.0.pbw` |
+| File | `publish/pixel-town-1.7.0.pbw` |
 
 ## Suggested category
 
@@ -23,7 +23,7 @@ Everything here is ready to upload. **Nothing has been published** — see
 ## Short description (one-liner)
 
 > One block of small-town Main Street, following your real sky — sun, moon
-> phase, weather, sunrise/sunset, four seasons and eight holidays.
+> phase, weather, sunrise/sunset, four seasons and nine holidays.
 
 ## Long description
 
@@ -50,7 +50,8 @@ Everything here is ready to upload. **Nothing has been published** — see
 >
 > And Main Street decorates. Bunting and a heart in every window for
 > Valentine's; flags and patriotic swags for Memorial Day, the Fourth and
-> Labor Day, with fireworks over the rooftops on the Fourth; pennants,
+> Labor Day, with fireworks over the rooftops on the Fourth; rainbow
+> flags and pennants all June for Pride; pennants,
 > cobwebs and lit jack-o'-lanterns through October, with bats after dark;
 > cornstalks and gourds at Thanksgiving; lit cornice strings, garlanded
 > lampposts, wreaths and a tree through December; and on New Year's Eve the
@@ -85,6 +86,12 @@ listing, though the undecorated street is the better hero shot.
 
 ## Release notes
 
+> **1.7.0** — Every car, truck and bus redrawn bigger and in more detail, at
+> the right size for the shops, with headlights after dark. The holidays got
+> some love too: bunting in all its colours, bats you can actually see,
+> fireworks that change every minute, and window decorations no longer hidden
+> behind the trees. Plus brick texture and glints on the shop glass.
+> **1.6.0** — Main Street dresses for Pride all through June.
 > **1.4.0** — The lights come on at dusk rather than at sunset, and the shops
 > that are open light their windows under rain, snow and heavy overcast during
 > the day. Streetlights stay on the sun, apart from a midday thunderstorm.

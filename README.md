@@ -344,6 +344,10 @@ show a moonlit lake at 08:31 for exactly this reason. Sunrise/sunset are pinned
 too, so the sun's position on the arc does not depend on whether the phone JS
 answered before the shutter.
 
+The **date** is pinned too (`DATE`), because it decides the holiday dressing and
+the vehicles as well as the status row. Before that, a run on Labor Day weekend
+put bunting on the whole listing.
+
 Each frame is validated before being accepted: right dimensions, at least ten
 distinct colours, and the dark status plate actually present. A dead emulator
 screen is a uniform grey that sails past any single "is there grey here?" test.

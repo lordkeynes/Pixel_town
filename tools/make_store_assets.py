@@ -96,7 +96,8 @@ def build_derived():
     mi_path = os.path.join(STORE, "menu_icon_25x25.png")
     if os.path.exists(mi_path):
         mi = Image.open(mi_path).convert("RGBA").resize((100, 100), Image.NEAREST)
-        cell = Image.new("RGB", (100, 100), (0, 0, 0))
+        # The menu icon is a black silhouette on clear, so it needs a light tile.
+        cell = Image.new("RGB", (100, 100), (255, 255, 255))
         cell.paste(mi, (0, 0), mi)
         banner.paste(cell, (mx, pad + (ph - 100) // 2))
         bb = d.textbbox((0, 0), "menu icon", font=f)
