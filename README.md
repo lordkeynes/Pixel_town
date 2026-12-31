@@ -136,12 +136,21 @@ is worse than no variety at all — and vary by silhouette instead.
   flagged `park` are eligible: a fire engine drives past, it does not sit
   outside the bakery all afternoon.
 - **Traffic** crosses in a 5-minute window, stepping on the existing minute
-  tick, so it costs no timer and no battery. It reports which kerbside slot it
-  is passing so that parked car is left out — the two cannot share the band.
+  tick, so it costs no timer and no battery. It reports the span
+  it covers so any parked car there is left out — the two cannot share the
+  band, and a bus is long enough to cover two slots. Parade floats only come
+  out in daylight on a holiday.
 
-Sprites are capped at 11 rows with wheels in the last three, because the
-sunrise/sunset row sits at y=204..224 straight across the road and the only
-clear strip is the ~11px between the shopfronts and the chrome.
+**Vehicles are sized against the shop doors.** A door on emery is 21px tall, so
+a car is 13 rows and a truck 17–19, up to 44px long. They stand on
+`STREET_Y - 1`, because the sunrise/sunset row sits straight across the road
+below that and would cover their wheels. That originally capped every sprite
+at 11 rows, which left the whole street driving toy cars; but the limit is only
+on how far *down* a vehicle can go. At the kerb it is in front of the shops, so
+it grows up against their glass instead. Holiday pumpkins, presents and the tree
+are on the sidewalk behind, and are drawn before the vehicles for that reason.
+
+After dark a passing vehicle has its headlights on. Parked ones do not.
 
 ## Holidays
 
@@ -195,6 +204,12 @@ the build, where flags bracketed off the lampposts turned HARDWARE into
 "DWARE" and BOOKS into "OKS". A lamppost cannot carry a flag at all here: the
 post only spans the sign band and the glass below it. The flags became the
 per-shop motif instead, in the display window with the wreaths and hearts.
+
+Swags carry their colour cycle on from one shop to the next. A shopfront only
+fits two or three, so restarting the cycle at each one meant the blue of
+red-white-and-blue, and most of the Pride rainbow, was never drawn. For the same
+sort of reason the trees, hydrant and mailbox stand on the seams and by the
+doors: the middle of each window belongs to the hearts, flags and wreaths.
 
 ## Where it came from
 

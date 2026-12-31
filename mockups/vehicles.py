@@ -15,17 +15,15 @@ Rows are padded automatically, so the art can be ragged in the source.
       W  white            S chrome/silver  C glass
       R  red              r dark red       O orange        Y yellow
       B  blue             b dark blue      N green         n dark green
-      T  tan
+      T  tan              L  headlight (glows, and throws a beam after dark)
 
     Legend — recolourable
-      A  body             a  body shadow
+      A  body             a  body shadow   H  body highlight (A, one level up)
 
 TRUCKS ARE SQUARE, CARS ARE LOW. Every box-bodied vehicle carries its body up
 to the top row with flat vertical sides and no tapered corners, and the box
-stands proud of the cab — that silhouette is what says "truck" at eleven pixels
-tall. They were also shortened: the first pass drew them 26-28px long, and a
-tall body on a long wheelbase still reads as a low slab. Cars keep their
-tapered roofs and stay low, which is the whole contrast.
+stands proud of the cab. Cars keep their tapered roofs and stay low, which is
+the whole contrast.
 
 VARIANTS COME FROM RECOLOURING, NOT FROM MORE ART. A sedan drawn six times in
 six colours is six times the flash for one silhouette. Instead the civilian
@@ -38,12 +36,13 @@ Service vehicles are NOT recoloured — a green ambulance or a purple school bus
 is worse than no variety at all, so those carry fixed colours and earn their
 variety from distinct silhouettes instead (pumper vs ladder, boom vs flatbed).
 
-THE CONSTRAINT THAT SHAPES ALL OF THIS: there is no spare lane. On emery the
-sidewalk ends at y=205, the kerb is y=206, and the sunrise/sunset row occupies
-y=204..224 — straight across the road. Every sprite is therefore at most 11
-rows with the wheels in the last three, drawn on a baseline of STREET_Y - 1.
-The first pass drew them 13 rows tall two pixels lower and the chrome ate the
-bottom half of every one, wheels included.
+SCALE COMES FROM THE SHOP DOORS. A door on emery is 21px tall, so a car is 13
+and a truck is 17-19. The first set was capped at 11 rows for everything, on
+the reasoning that only ~11px is clear between the shopfronts and the
+sunrise/sunset row. That is only a limit on how far DOWN a vehicle may go: the
+baseline stays at STREET_Y - 1 so the chrome never covers the wheels, but a
+vehicle at the kerb is in front of the shops and may stand up against their
+glass, which is what makes it look the right size.
 
 Everything faces LEFT, so a crossing runs right to left, matching the fly-bys.
 """
@@ -55,6 +54,7 @@ COLOURS = {
     'R': (255, 0, 0),      'r': (170, 0, 0),      'O': (255, 170, 0),
     'Y': (255, 255, 0),    'B': (0, 85, 170),     'b': (0, 0, 170),
     'N': (0, 170, 0),      'n': (0, 85, 0),       'T': (170, 85, 0),
+    'L': (255, 255, 170),
 }
 
 # name -> (body, body shadow). Every value is on Pebble's 4-level palette.
@@ -76,330 +76,470 @@ CIVILIAN = ('red', 'blue', 'white', 'green', 'tan', 'grey', 'black', 'teal')
 # ------------------------------------------------------- civilian bodies ----
 
 SEDAN = (
-    ".......ggggggg........",
-    ".....ggCCCCCCCgg......",
-    "...AAAAAAAAAAAAAAAA...",
-    "..AAAAAAAAAAAAAAAAAA..",
-    ".YAAAAAAAAAAAAAAAAAAr.",
-    ".AAAAAAAAAAAAAAAAAAAA.",
-    "..aaaaaaaaaaaaaaaaaa..",
-    "...KKK..........KKK...",
-    "..KKGKK........KKGKK..",
-    "...KKK..........KKK...",
+    "............HHHHHHHHHH............",
+    "..........ACCCCCCACCCCA...........",
+    ".........ACWCCCCCACCCCCCA.........",
+    "........ACWCCCCCCACCCCCCCCA.......",
+    "..HHHHHHHHHHHHHHHHHHHHHHHHHHHHHH..",
+    ".AAAAAAAAAAAAAAAAaAAAAAAAAAAAAAAA.",
+    "LLAAAAKKKAAAAAAAAaASSAAAAKKKAAAArr",
+    "AAAAAKKKKKAAAAAAAaAAAAAAKKKKKAAAAA",
+    "SSAAKKGGGKKAAAAAAaAAAAAKKGGGKKAASS",
+    ".aaaKKGWGKKaaaaaaaaaaaaKKGWGKKaaa.",
+    "..ggKKGGGKKggggggggggggKKGGGKKgg..",
+    ".....KKKKK..............KKKKK.....",
+    "......KKK................KKK......",
 )
 
 # Longer roof, squared tail — reads as a wagon rather than a saloon.
 WAGON = (
-    ".....gggggggggggg.....",
-    "...ggCCCCCCCCCCCCgg...",
-    "..AAAAAAAAAAAAAAAAAAA.",
-    ".AAAAAAAAAAAAAAAAAAAAA",
-    ".YAAAAAAAAAAAAAAAAAAAr",
-    ".AAAAAAAAAAAAAAAAAAAAA",
-    "..aaaaaaaaaaaaaaaaaaa.",
-    "...KKK...........KKK..",
-    "..KKGKK.........KKGKK.",
-    "...KKK...........KKK..",
+    "...........HgggggggggggggggggggH..",
+    ".........ACCCCCCACCCCCCCACCCCCCA..",
+    "........ACWCCCCCACCCCCCCACCCCCCA..",
+    ".......ACWCCCCCCACCCCCCCACCCCCCCA.",
+    "..HHHHHHHHHHHHHHHHHHHHHHHHHHHHHH..",
+    ".AAAAAAAAAAAAAAAaAAAAAAAAAAAAAAAA.",
+    "LLAAAAKKKAAAAAAAaASSAAAAAKKKAAAArr",
+    "AAAAAKKKKKAAAAAAaAAAAAAAKKKKKAAAAA",
+    "SSAAKKGGGKKAAAAAaAAAAAAKKGGGKKAASS",
+    ".aaaKKGWGKKaaaaaaaaaaaaKKGWGKKaaa.",
+    "..ggKKGGGKKggggggggggggKKGGGKKgg..",
+    ".....KKKKK..............KKKKK.....",
+    "......KKK................KKK......",
 )
 
 HATCHBACK = (
-    ".....gggggggg.....",
-    "...ggCCCCCCCgg....",
-    "..AAAAAAAAAAAAAA..",
-    ".AAAAAAAAAAAAAAAA.",
-    ".YAAAAAAAAAAAAAAr.",
-    ".AAAAAAAAAAAAAAAA.",
-    "..aaaaaaaaaaaaaa..",
-    "...KKK......KKK...",
-    "..KKGKK....KKGKK..",
-    "...KKK......KKK...",
+    "..........HHHHHHHHHHHH......",
+    "........ACCCCCCACCCCCCA.....",
+    ".......ACWCCCCCACCCCCCCA....",
+    "......ACWCCCCCCACCCCCCCCCA..",
+    "..HHHHHHHHHHHHHHHHHHHHHHHH..",
+    ".AAAAAAAAAAAAAAaAAAAAAAAAAA.",
+    "LLAAAKKKAAAAAAAaASSAKKKAAArr",
+    "AAAAKKKKKAAAAAAaAAAKKKKKAAAA",
+    "SSAKKGGGKKAAAAAaAAKKGGGKKASS",
+    ".aaKKGWGKKaaaaaaaaKKGWGKKaa.",
+    "..gKKGGGKKggggggggKKGGGKKg..",
+    "....KKKKK..........KKKKK....",
+    ".....KKK............KKK.....",
 )
 
 PICKUP = (
-    "...AAAAAAA............",
-    ".ggAAAAAAA............",
-    ".gCCgAAAAA............",
-    "AAAAAAAAAAAAAAAAAAAAAA",
-    "YAAAAAAAAAAAAAAAAAAAAr",
-    "AAAAAAAAAggggggggggAAA",
-    "AAAAAAAAAggggggggggAAA",
-    "aaaaaaaaaaaaaaaaaaaaaa",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    "....................................",
+    "........HHHHHHHHH...................",
+    ".......CWCCCACCCCA..................",
+    ".......WCCCCACCCCA..................",
+    "......CCCCCCACCCCA..................",
+    ".....CACCCCCACCCCA..................",
+    ".HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
+    "AAAAAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAA",
+    "LLAAAAKKKAAAaASSAAaaaaaaaaaKKKaaaarr",
+    "AAAAAKKKKKAAaAAAAAaaaaaaaaKKKKKaaaAA",
+    "AAAAKKGGGKKAaAAAAAaaaaaaaKKGGGKKaaAA",
+    "SSSAKKGWGKKAaAAAAAAAAAAAAKKGWGKKASSS",
+    ".aaaKKGGGKKaaaaaaaaaaaaaaKKGGGKKaaa.",
+    ".....KKKKK................KKKKK.....",
+    "......KKK..................KKK......",
 )
 
 # Same cab, loaded bed — the farm version of the pickup.
 PICKUP_LOAD = (
-    "...AAAAAAA...TTTTTT...",
-    ".ggAAAAAAA..TTTTTTTT..",
-    ".gCCgAAAAA.TTTTTTTTTT.",
-    "AAAAAAAAAAAAAAAAAAAAAA",
-    "YAAAAAAAAAAAAAAAAAAAAr",
-    "AAAAAAAAAggggggggggAAA",
-    "AAAAAAAAAggggggggggAAA",
-    "aaaaaaaaaaaaaaaaaaaaaa",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    "........................TTTTT.......",
+    "........HHHHHHHHH....TTTTTTOTTTT....",
+    ".......CWCCCACCCCA...TTTTOTTTTOT....",
+    ".......WCCCCACCCCA.TTTTOTTTTTTTTTT..",
+    "......CCCCCCACCCCA.TTOTTTTTTTOTTTT..",
+    ".....CACCCCCACCCCA.TTTTTTTTTTTTTOT..",
+    ".HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
+    "AAAAAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAA",
+    "LLAAAAKKKAAAaASSAAaaaaaaaaaKKKaaaarr",
+    "AAAAAKKKKKAAaAAAAAaaaaaaaaKKKKKaaaAA",
+    "AAAAKKGGGKKAaAAAAAaaaaaaaKKGGGKKaaAA",
+    "SSSAKKGWGKKAaAAAAAAAAAAAAKKGWGKKASSS",
+    ".aaaKKGGGKKaaaaaaaaaaaaaaKKGGGKKaaa.",
+    ".....KKKKK................KKKKK.....",
+    "......KKK..................KKK......",
 )
 
 VAN = (
-    "..AAAAAAAAAAAAAAAA..",
-    ".gCCgAAAAAAAAAAAAAA.",
-    "AAAAAAAAAAAAAAAAAAAA",
-    "AAAAAAAAAAAAAAAAAAAA",
-    "AAAAAGGGGGGGGGGAAAAA",
-    "YAAAAGGGGGGGGGGAAAAr",
-    "AAAAAAAAAAAAAAAAAAAA",
-    "aaaaaaaaaaaaaaaaaaaa",
-    "..KKK..........KKK..",
-    ".KKGKK........KKGKK.",
-    "..KKK..........KKK..",
+    ".....HHHHHHHHHHHHHHHHHHHHHHHHHHHH.",
+    "....AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "....ACWCCCAaAAAAAAAAAAAAAAAAAAAAAA",
+    "...AAWCCCCAaAAAAAAAAAAAAAAAAAAAAAA",
+    "...ACCCCCCAaAAGGGGGGGGGGGGGGGGGAAA",
+    "...CCCCCCCAaAAGWWWWWWWWWWWWWWWGAAA",
+    "..ACCCCCCCAaAAGGGGGGGGGGGGGGGGGAAA",
+    "..AAAAAAAAAaAAGWWWWWWWWWWWGGGGGAAA",
+    "AAAAAAAAAAAaAAGGGGGGGGGGGGGGGGGAAA",
+    "LLAAAAAAAAAaAAGGGGGGGGGGGGGGGGGArr",
+    "AAAAAAKKKAAaAAAAAAAAAAAAAKKKAAAAAA",
+    "AAAAAKKKKKAaAAAAAAAAAAAAKKKKKAAAAA",
+    "AAAAKKGGGKKaAAAAAAAAAAAKKGGGKKAAAA",
+    "SSAAKKGWGKKAAAAAAAAAAAAKKGWGKKAAAA",
+    ".aaaKKGGGKKaaaaaaaaaaaaKKGGGKKaaaa",
+    ".....KKKKK..............KKKKK.....",
+    "......KKK................KKK......",
 )
 
 BOX_TRUCK = (
-    "....AAAAAAAAAAAAAAAAAAAA",
-    "..ggAAAAAAAAAAAAAAAAAAAA",
-    ".gCCgAAAAAAAAAAAAAAAAAAA",
-    "AAAAAAAAAAAAAAAAAAAAAAAA",
-    "AAAAAAAAAAAAAAAAAAAAAAAA",
-    "YAAAAAAAAAAAAAAAAAAAAAAr",
-    "AAAAAAAAAAAAAAAAAAAAAAAA",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "..KKK..............KKK..",
-    ".KKGKK............KKGKK.",
-    "..KKK..............KKK..",
+    "...........HHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
+    "...........aAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "...........aAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "...........aAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "...AAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "...AAAAAAAAaAAAaaaaaaaaaaaaaaaaaaaaaAAAa",
+    "...ACWCCCAAaAAAaAAAAAAAAAAAAAAAAAAAaAAAa",
+    "...CWCCCCAAaAAAaaaaaaaaaaaaaaaaaaaaaAAAa",
+    "..CCCCCCCAAaAAAaaaaaaaaaaaaaaaaaaaaaAAAa",
+    ".ACCCCCCCAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    ".AAAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "LLAAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "AAAAAKKKAAAaAAAAAAAAAAAAAAAAAAAKKKAAAAAa",
+    "AAAAKKKKKAAaAAAAAAAAAAAAAAAAAAKKKKKAAAAa",
+    "SSSKKGGGKKgggggggggggggggggggKKGGGKKggrr",
+    "...KKGWGKKgggggggggggggggggggKKGWGKKggg.",
+    "...KKGGGKK...................KKGGGKK....",
+    "....KKKKK.....................KKKKK.....",
+    ".....KKK.......................KKK......",
 )
 
 CAMPER = (
-    "..AAAAAAAAAAAAAAAAAAAAAA",
-    "..AAAAAAAAAAAAAAAAAAAAAA",
-    ".gCCgAAAAAAAAAAAAAAAAAAA",
-    "AAAAAAAACCCCAAAACCCCAAAA",
-    "AAAAAAAAAAAAAAAAAAAAAAAA",
-    "YAAAAAAAAAAAAAAAAAAAAAAr",
-    "AAAAAAAAAAAAAAAAAAAAAAAA",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "..KKK..............KKK..",
-    ".KKGKK............KKGKK.",
-    "..KKK..............KKK..",
+    "..HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH.",
+    ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "AAAAAAAAAAAACWCCCCCAAaaaaAACWCCCCCCCAAAA",
+    "AAAAAAAAAAAACCCCCCCAAaCCaAACCCCCCCCCAAAA",
+    "...CWCCCAAAACCCCCCCAAaCCaAACCCCCCCCCAAAA",
+    "...CCCCCAAAACCCCCCCAAaCCaAACCCCCCCCCAAAA",
+    ".AACCCCCAAAAAAAAAAAAAaaaaAAAAAAAAAAAAAAA",
+    "AAAAAAAAAAAAAAAAAAAAAaaaaAAAAAAAAAAAAAAA",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "LLAAAAAAAAAAAAAAAAAAAaaaaOOOOOOOOOOOOOOO",
+    "AAAAAAKKKAAAAAAAAAAAAaaaaAAAAAKKKAAAAArr",
+    "AAAAAKKKKKAAAAAAAAAAAaaaaAAAAKKKKKAAAAAA",
+    "SSAAKKGGGKKAAAAAAAAAAAAAAAAAKKGGGKKAAAAA",
+    ".aaaKKGWGKKaaaaaaaaaaaaaaaaaKKGWGKKaaaa.",
+    "....KKGGGKK.................KKGGGKK.....",
+    ".....KKKKK...................KKKKK......",
+    "......KKK.....................KKK.......",
 )
 
 # ---------------------------------------------------- service, fixed art ----
 
 SCHOOL_BUS = (
-    ".YYYYYYYYYYYYYYYYYYYYYYYY.",
-    "YYYYYYYYYYYYYYYYYYYYYYYYYY",
-    "YCCYYCCYYCCYYCCYYCCYYCCYYY",
-    "YYYYYYYYYYYYYYYYYYYYYYYYYY",
-    "KKKKKKKKKKKKKKKKKKKKKKKKKK",
-    "YYYYYYYYYYYYYYYYYYYYYYYYYY",
-    "OYYYYYYYYYYYYYYYYYYYYYYYYr",
-    "gggggggggggggggggggggggggg",
-    "..KKK................KKK..",
-    ".KKGKK..............KKGKK.",
-    "..KKK................KKK..",
+    "..WWROWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWORWW.",
+    ".YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
+    ".YCWCCYYWCCCYWCCCYWCCCYWCCCYWCCCYWCCCYWCCCYY",
+    ".YWCCCYYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYY",
+    ".YCCCCYYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYY",
+    ".YCCCCYYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYY",
+    ".YCCCCYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
+    "YOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "LLYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYrr",
+    "YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
+    "KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "YYYYYYKKKKKYYYYYYYYYYYYYYYYYYYYYYKKKKKYYYYYY",
+    "ggYYYKKGGGKKYYYYYYYYYYYYYYYYYYYYKKGGGKKYYYgg",
+    ".ggggKKGWGKKggggggggggggggggggggKKGWGKKgggg.",
+    ".....KKGGGKK....................KKGGGKK.....",
+    "......KKKKK......................KKKKK......",
+    ".......KKK........................KKK.......",
 )
 
 SHORT_BUS = (
-    "...YYYYYYYYYYYYYYYY.",
-    ".ggYYYYYYYYYYYYYYYY.",
-    ".gCCgYYYYYCCYYCCYYYY",
-    "YYYYYYYYYYYYYYYYYYYY",
-    "KKKKKKKKKKKKKKKKKKKK",
-    "YYYYYYYYYYYYYYYYYYYY",
-    "OYYYYYYYYYYYYYYYYYYr",
-    "gggggggggggggggggggg",
-    "..KKK..........KKK..",
-    ".KKGKK........KKGKK.",
-    "..KKK..........KKK..",
+    "......WWROWWWWWWWWWWWWWWWWWORWW.",
+    ".....YYYYYYYYYYYYYYYYYYYYYYYYYYY",
+    ".....YCWCCYYWCCCYWCCCYWCCCYWCCCY",
+    ".....YWCCCYYCCCCYCCCCYCCCCYCCCCY",
+    "...gggCCCCYYCCCCYCCCCYCCCCYCCCCY",
+    "...gggCCCCYYCCCCYCCCCYCCCCYCCCCY",
+    "...gggCCCCYYYYYYYYYYYYYYYYYYYYYY",
+    "YYYYYOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "LLYYYYYYYYYYYYYYYYYYYYYYYYYYYYrr",
+    "YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
+    "KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "YYYYKKKKKYYYYYYYYYYYYYKKKKKYYYYY",
+    "ggYKKGGGKKYYYYYYYYYYYKKGGGKKYYgg",
+    ".ggKKGWGKKgggggggggggKKGWGKKggg.",
+    "...KKGGGKK...........KKGGGKK....",
+    "....KKKKK.............KKKKK.....",
+    ".....KKK...............KKK......",
 )
 
 POLICE_CAR = (
-    "........R.B...........",
-    ".......ggggg..........",
-    ".....ggCCCCCgg........",
-    "...WWWWWWWWWWWWWWWW...",
-    "..WWWWWWWWWWWWWWWWWW..",
-    ".YWWWWbbbbbbbWWWWWWWr.",
-    ".WWWWWbbbbbbbWWWWWWWW.",
-    "..GGGGGGGGGGGGGGGGGG..",
-    "...KKK..........KKK...",
-    "..KKGKK........KKGKK..",
-    "...KKK..........KKK...",
+    "..............RRR.BBB.............",
+    "..............RRRgBBB.............",
+    "............WWWWWWWWWW............",
+    "..........WCCCCCCWCCCCW...........",
+    ".........WCWCCCCCWCCCCCCW.........",
+    "........WCWCCCCCCWCCCCCCCCW.......",
+    "..WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW..",
+    ".WWWWWWWWbbbbbbbbKbbbbbbWWWWWWWWW.",
+    "LLWWWWKKKbbbWWWbbKbSSbbbWKKKWWWWrr",
+    "WWWWWKKKKKbbbbbbbKbbbbbbKKKKKWWWWW",
+    "SSWWKKGGGKKbbbbbbKbbbbbKKGGGKKWWSS",
+    ".GGGKKGWGKKGGGGGGGGGGGGKKGWGKKGGG.",
+    "..ggKKGGGKKggggggggggggKKGGGKKgg..",
+    ".....KKKKK..............KKKKK.....",
+    "......KKK................KKK......",
 )
 
 SHERIFF_SUV = (
-    "......R.B...........",
-    "...WWWWWWWWWWWWWWWW.",
-    ".ggCCCgCCCCgCCCCgWW.",
-    "WWWWWWWWWWWWWWWWWWWW",
-    "WWWWWWWWWWWWWWWWWWWW",
-    "WWWWWnnnnnnnnnWWWWWW",
-    "YWWWWWWWWWWWWWWWWWWr",
-    "GGGGGGGGGGGGGGGGGGGG",
-    "..KKK..........KKK..",
-    ".KKGKK........KKGKK.",
-    "..KKK..........KKK..",
+    ".............RRR.BBB..............",
+    ".............RRRgBBB..............",
+    ".........WWWWWWWWWWWWWWWWWWWWWWW..",
+    ".......WCWCCCCCWCWCCCCCWCWCCCCCCWW",
+    ".......CCCCCCCCWCCCCCCCWCCCCCCCCWW",
+    "......CCCCCCCCCWCCCCCCCWCCCCCCCCWW",
+    ".....CCCCCCCCCCWCCCCCCCWCCCCCCCCWW",
+    ".WWWWWWWWWWWWWWGWWWWWWWGWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWGWWWWWWWGWWWWWWWWWW",
+    "LLnnnnnnnnYYYnnGnnnnnnnGnnnnnnnnrr",
+    "nnnnnnKKKnYYYnnGnnnnnnnGnKKKnnnnnn",
+    "WWWWWKKKKKWWWWWGWWWWWWWGKKKKKWWWWW",
+    "WWWWKKGGGKKWWWWGWWWWWWWKKGGGKKWWWW",
+    "SSWWKKGWGKKWWWWWWWWWWWWKKGWGKKWWSS",
+    ".GGGKKGGGKKGGGGGGGGGGGGKKGGGKKGGG.",
+    ".....KKKKK..............KKKKK.....",
+    "......KKK................KKK......",
 )
 
 FIRE_PUMPER = (
-    "....RRRRRRRRRRRRRRRRRRRR",
-    "..ggRRRRRRRRRRRRRRRRRRRR",
-    ".gCCgRRRRRRRRRRRRRRRRRRR",
-    "RRRRRRSSSSSSSSSSSSSSRRRR",
-    "RRRRRRSSSSSSSSSSSSSSRRRR",
-    "YRRRRRRRRRRRRRRRRRRRRRRr",
-    "RRRRRRRRRRRRRRRRRRRRRRRR",
-    "GGGGGGGGGGGGGGGGGGGGGGGG",
-    "..KKK.......KKK.....KKK.",
-    ".KKGKK.....KKGKK...KKGKK",
-    "..KKK.......KKK.....KKK.",
+    ".....RRRBBB...............................",
+    ".....RRRBBB...............................",
+    "...RRRRRRRRRRRSSSSSSSSSSSSSSSSSSSSSSSSSSS.",
+    "...RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "...RCWCCCCCRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "...CWCCCCCCRRRRRSSSSSSSSSSSSSSSSSSSSSSSRRR",
+    "..CCCCCCCCCRRRRRSggggggSggggggSgggggggSRRR",
+    ".RCCCCCCCCCRRRRRSgGgGggSgGgGggSggGgGggSRRR",
+    ".RRRRRRRRRRRRRRRSggggggSggggggSgggggggSRRR",
+    "RRRRRRRRRRRRRRRRSggggggSggggggSgggggggSRrr",
+    "LLRRRRRRRRRRRRRRSSSSSSSSSSSSSSSSSSSSSSSRRR",
+    "RRRRRRKKKRRRRRRRRRRRRRRRKKKRRRRRRKKKRRRRRR",
+    "RWWWWKKKKKWWWWWWWWWWWWWKKKKKWWWWKKKKKWWWWW",
+    "SSSRKKGGGKKRRRRRRRRRRRKKGGGKKRRKKGGGKKRRRR",
+    "...GKKGWGKKGGGGGGGGGGGKKGWGKKGGKKGWGKKGGG.",
+    "....KKGGGKK...........KKGGGKK..KKGGGKK....",
+    ".....KKKKK.............KKKKK....KKKKK.....",
+    "......KKK...............KKK......KKK......",
 )
 
 FIRE_LADDER = (
-    "..SSSSSSSSSSSSSSSSSSSSSSSSSS",
-    "....RRRRRRRRRRRRRRRRRRRRRRRR",
-    "..ggRRRRRRRRRRRRRRRRRRRRRRRR",
-    ".gCCgRRRRRRRRRRRRRRRRRRRRRRR",
-    "RRRRRRRRRRRRRRRRRRRRRRRRRRRR",
-    "YRRRRRRRRRRRRRRRRRRRRRRRRRRr",
-    "RRRRRRRRRRRRRRRRRRRRRRRRRRRR",
-    "GGGGGGGGGGGGGGGGGGGGGGGGGGGG",
-    "..KKK........KKK.......KKK..",
-    ".KKGKK......KKGKK.....KKGKK.",
-    "..KKK........KKK.......KKK..",
+    ".SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "..S...S...S...S...S...S...S...S...S...S...S.",
+    ".SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "......RRRBBB........ggggg...................",
+    "...RRRRRRRRRRR......ggggg...................",
+    "...RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "...RCWCCCCCRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "...CWCCCCCCRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "..CCCCCCCCCRRRRRSSSSSSSSSSSSSSSSSSSSSSSSSRRR",
+    ".RCCCCCCCCCRRRRRSgggggggSgggggggSgggggggSRRR",
+    ".RRRRRRRRRRRRRRRSgggggggSgggggggSgggggggSRrr",
+    "LLRRRRRRRRRRRRRRSSSSSSSSSSSSSSSSSSSSSSSSSRRR",
+    "RRRRRRKKKRRRRRRRRRRRRRRRRRKKKRRRRRRKKKRRRRRR",
+    "RWWWWKKKKKWWWWWWWWWWWWWWWKKKKKWWWWKKKKKWWWWW",
+    "SSSRKKGGGKKRRRRRRRRRRRRRKKGGGKKRRKKGGGKKRRRR",
+    "...GKKGWGKKGGGGGGGGGGGGGKKGWGKKGGKKGWGKKGGG.",
+    "....KKGGGKK.............KKGGGKK..KKGGGKK....",
+    ".....KKKKK...............KKKKK....KKKKK.....",
+    "......KKK.................KKK......KKK......",
 )
 
 AMBULANCE = (
-    "......R.B.............",
-    "...WWWWWWWWWWWWWWWWWW.",
-    ".ggWWWWWWWWWWWWWWWWWW.",
-    ".gCCgWWWWWWWWWWWWWWWW.",
-    "WWWWWWWWWWWWWWWWWWWWWW",
-    "WWWWWRRRRRRRRRRRWWWWWW",
-    "YWWWWWWWWWWWWWWWWWWWWr",
-    "RRRRRRRRRRRRRRRRRRRRRR",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    "..............RRR.BBB................",
+    "..............RRRgBBB................",
+    "............WWWWWWWWWWWWWWWWWWWWWWWWW",
+    "............GWWWWWWWWWWRRRWWWWWWWWWWW",
+    "...WWWWWWWWWGWWWWWWWWWWRRRWWWWCWCCCWW",
+    "...WWWWWWWWWGWWWWWWWWRRRRRRRWWCCCCCWW",
+    "...WCWCCCCWWGWWWWWWWWRRRRRRRWWCCCCCWW",
+    "...CWCCCCCWWGWWWWWWWWRRRRRRRWWCCCCCWW",
+    "..CCCCCCCCWWGWWWWWWWWWWRRRWWWWWWWWWWW",
+    ".WCCCCCCCCWWGWWWWWWWWWWRRRWWWWWWWWWWW",
+    "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "LLWWWWKKKWWWGWWWWWWWWWWWWWWKKKWWWWWrr",
+    "WWWWWKKKKKWWGWWWWWWWWWWWWWKKKKKWWWWWW",
+    "SSSWKKGGGKKWWWWWWWWWWWWWWKKGGGKKWWWWW",
+    ".GGGKKGWGKKGGGGGGGGGGGGGGKKGWGKKGGGG.",
+    "....KKGGGKK..............KKGGGKK.....",
+    ".....KKKKK................KKKKK......",
+    "......KKK..................KKK.......",
 )
 
 MAIL_TRUCK = (
-    "...WWWWWWWWWWWWWW.",
-    ".ggWWWWWWWWWWWWWW.",
-    ".gCCgWWWWWWWWWWWW.",
-    "WWWWWWWWWWWWWWWWWW",
-    "bbbbbbbbbbbbbbbbbb",
-    "YWWWWWWWWWWWWWWWWr",
-    "WWWWWWWWWWWWWWWWWW",
-    "GGGGGGGGGGGGGGGGGG",
-    "..KKK........KKK..",
-    ".KKGKK......KKGKK.",
-    "..KKK........KKK..",
+    "....WWWWWWWWWWWWWWWWWWWWWWWWW.",
+    "...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    "...WCWCCCCWGWWWWWWWWWWWWWWWWWW",
+    "...WWCCCCCWGWWWbbbbbbWWWWWWWWW",
+    "...CCCCCCCWGWWWbWWWbbbbWWWWWWW",
+    "..CCCCCCCCWGWWWbbbbbbWWWWWWWWW",
+    "..CCCCCCCCWGWWWbbbbbbWWWWWWWWW",
+    ".WWWWWWWWWWGWWWWWWWWWWWWWWWWWW",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "LLWWWKKKWWWGWWWWWWWWWWKKKWWWWW",
+    "WWWWKKKKKWWGWWWWWWWWWKKKKKWWrr",
+    "WWWKKGGGKKWGWWWWWWWWKKGGGKKWWW",
+    "SSWKKGWGKKWWWWWWWWWWKKGWGKKWWW",
+    ".GGKKGGGKKGGGGGGGGGGKKGGGKKGG.",
+    "....KKKKK............KKKKK....",
+    ".....KKK..............KKK.....",
 )
 
 TOW_BOOM = (
-    "..............SSSSSS..",
-    "............SSS.......",
-    "...TTTTTTT.SS.........",
-    ".ggTTTTTTTSS..........",
-    ".gCCgTTTTTTTTTTTTTTTT.",
-    "TTTTTTTTTTTTTTTTTTTTTT",
-    "YTTTTTTTTTTTTTTTTTTTTr",
-    "gggggggggggggggggggggg",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    "................................SS....",
+    "..............................SSgg....",
+    "......OOO...................SSS.gg....",
+    "...TTTTTTTTTTTT...........SSS...gg....",
+    "...TTTTTTTTTTTT.........SSS.....gg....",
+    "...TCWCCCCCCTTT.......SSS.......gg....",
+    "...CWCCCCCCCTTT.....SSS........KK.....",
+    "..CCCCCCCCCCTTT...SSS..........K......",
+    ".TCCCCCCCCCCTTT.gggg..................",
+    ".TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "LLTTTTTTTTTTTTTTOOOOOOOOOOOOOOOOOOOOrr",
+    "TTTTTTKKKTTTTTTTOOOOOOOOOOOOOKKKOOOOTT",
+    "TTTTTKKKKKTTTTTTTTTTTTTTTTTTKKKKKTTTTT",
+    "SSSTKKGGGKKTTTTTTTTTTTTTTTTKKGGGKKTTTT",
+    ".gggKKGWGKKggggggggggggggggKKGWGKKgggg",
+    "....KKGGGKK................KKGGGKK....",
+    ".....KKKKK..................KKKKK.....",
+    "......KKK....................KKK......",
 )
 
 TOW_FLATBED = (
-    "...TTTTTTT............",
-    ".ggTTTTTTT............",
-    ".gCCgTTTTTTTTTTTTTTTT.",
-    "TTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTGGGGGGGGGGGGG",
-    "YTTTTTTTTGGGGGGGGGGGGr",
-    "TTTTTTTTTTTTTTTTTTTTTT",
-    "gggggggggggggggggggggg",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    "......OOO.................................",
+    "...TTTTTTTTTTT............................",
+    "...TTTTTTTTTTT............................",
+    "...TCWCCCCCTTT............................",
+    "...CWCCCCCCTTT............................",
+    "..CCCCCCCCCTTTg...........................",
+    ".TCCCCCCCCCTTTg...........................",
+    ".TTTTTTTTTTTTTgggg........................",
+    "LLTTTTTTTTTTTTgSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "TTTTTTKKKTTTTTSSSSSSSSSSSSKKKSSSSSSKKKSSSS",
+    "TTTTTKKKKKTTTTgggggggggggKKKKKggggKKKKKgrr",
+    "SSSTKKGGGKKTTTggggggggggKKGGGKKggKKGGGKKgg",
+    ".gggKKGWGKKgggggggggggggKKGWGKKggKKGWGKKgg",
+    "....KKGGGKK.............KKGGGKK..KKGGGKK..",
+    ".....KKKKK...............KKKKK....KKKKK...",
+    "......KKK.................KKK......KKK....",
 )
 
 DUMP_TRUCK = (
-    "....GGGGGGGGGGGGGGGG..",
-    "..GGGGGGGGGGGGGGGGGG..",
-    ".ggGGGGGGGGGGGGGGGGG..",
-    ".gCCgOOOOOOOOOOOOOOO..",
-    "OOOOOOOOOOOOOOOOOOOOOO",
-    "YOOOOOOOOOOOOOOOOOOOOr",
-    "OOOOOOOOOOOOOOOOOOOOOO",
-    "gggggggggggggggggggggg",
-    "..KKK.......KKK..KKK..",
-    ".KKGKK.....KKGKK.KKGKK",
-    "..KKK.......KKK..KKK..",
+    ".................TTTOTTTTTOTTTT.......",
+    "..........GGGGGGGGGGGGGGGGGGGGGGGGG...",
+    "............GGGGGGGGGGGGGGGGGGGGGGGGGG",
+    "...OOOOOOOOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "...OOOOOOOOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "...OCWCCCCOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "...CWCCCCCOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "..CCCCCCCCOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    ".OCCCCCCCCOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    ".OOOOOOOOOOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "LLOOOOOOOOOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "OOOOOKKKOOOOO..gggggggggKKKgggggKKKgg.",
+    "OOOOKKKKKOOOOOOOOOOOOOOKKKKKOOOKKKKKrr",
+    "SSSKKGGGKKOOOOOOOOOOOOKKGGGKKOKKGGGKKO",
+    ".ggKKGWGKKggggggggggggKKGWGKKgKKGWGKK.",
+    "...KKGGGKK............KKGGGKK.KKGGGKK.",
+    "....KKKKK..............KKKKK...KKKKK..",
+    ".....KKK................KKK.....KKK...",
 )
 
 TRACTOR = (
-    "........AAAAAAA.....",
-    "......AACCCCCAA.....",
-    "......AAAAAAAAA.....",
-    "...AAAAAAAAAAAAAA...",
-    ".YAAAAAAAAAAAAAAAA..",
-    "...AAAAAAAAAAAAAA...",
-    "..KKK....KKKKKKK....",
-    ".KKKKK..KKKKKKKKK...",
-    ".KKGKK..KKKKGKKKK...",
-    ".KKKKK..KKKKKKKKK...",
-    "..KKK....KKKKKKK....",
+    "...............HHHHHHHHHHHH...",
+    ".......gg.....AAAAAAAAAAAAAA..",
+    "........g.......ACWCCCCCCA....",
+    "........g.......AWCCCCCCCA....",
+    "........g.......ACCCCCCCCA....",
+    "........g.......ACCCCCCCCA....",
+    "........g.......ACCCCCCCCA....",
+    "...HHHHHHHHHHHHHA...KKKKKA....",
+    "..AAAAAAAAAAAAAAAAKKKKKKKKKA..",
+    "..LLaaaaaaaaAAAAAKKKKKKKKKKK..",
+    "..AAaaaaaaaaAAAAAKKKYYYYYKKK..",
+    "..AKKKKKAAAAAAAAKKKYYYYYYYKKK.",
+    "..KKKKKKKaaaaaaaKKKYYYKYYYKKK.",
+    "..KKYYYKKaaaaaaaKKKYYYYYYYKKK.",
+    "..KKYKYKK........KKKYYYYYKKK..",
+    "..KKYYYKK........KKKKKKKKKKK..",
+    "..KKKKKKK.........KKKKKKKKK...",
+    "...KKKKK............KKKKK.....",
 )
 
 # Blue stripe, not red: with a red stripe this was indistinguishable from the
 # ambulance at a glance, and they are the two most similar shapes in the set.
 ICE_CREAM = (
-    ".......O..............",
-    "...WWWWWWWWWWWWWWWWWW.",
-    ".ggWWWWWWWWWWWWWWWWWW.",
-    ".gCCgWWWWWWWWWWWWWWWW.",
-    "WWWWWWWWWWWWWWWWWWWWWW",
-    "WWWWCCCCCCCCCCCCWWWWWW",
-    "YWWWWWWWWWWWWWWWWWWWWr",
-    "BBBBBBBBBBBBBBBBBBBBBB",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    ".......................WW...........",
+    ".....................WWWW...........",
+    ".....................RRRR...........",
+    "............GWWWWWWWWWTTWWWWWWWWWWWW",
+    "...WWWWWWWWWGWWWWWWWWWWWWWWWWWWWWWWW",
+    "...WWWWWWWWWGWWWRRWWRRWWRRWWRRWWRRWW",
+    "...WCWCCCCWWGWWWRWWWRWWWRWWWRWWWRWWW",
+    "...CWCCCCCWWGWWWCCCCCCCCCCCCCCCCCCWW",
+    "..CCCCCCCCWWGWWWCCOCCCRCCCNCCCCCCCWW",
+    ".WCCCCCCCCWWGWWWCCTCCCTCCCTCCCCCCCWW",
+    ".WWWWWWWWWWWGWWWCCCCCCCCCCCCCCCCCCWW",
+    "LLWWWWWWWWWWGWWSSSSSSSSSSSSSSSSSSSSW",
+    "WWWWWWKKKWWWGWWWWWWWWWWWWWWKKKWWWWrr",
+    "BBBBBKKKKKBBBBBBBBBBBBBBBBKKKKKBBBBB",
+    "BBBBKKGGGKKBBBBBBBBBBBBBBKKGGGKKBBBB",
+    ".GGGKKGWGKKGGGGGGGGGGGGGGKKGWGKKGGG.",
+    "....KKGGGKK..............KKGGGKK....",
+    ".....KKKKK................KKKKK.....",
+    "......KKK..................KKK......",
 )
 
 SNOW_PLOUGH = (
-    "....OOOOOOOOOOOOOOOOOOOO",
-    "..ggOOOOOOOOOOOOOOOOOOOO",
-    "GgCCgOOOOOOOOOOOOOOOOOOO",
-    "GOOOOOOOOOOOOOOOOOOOOOOO",
-    "GOOOOOOOOOOOOOOOOOOOOOOO",
-    "GYOOOOOOOOOOOOOOOOOOOOOr",
-    "GOOOOOOOOOOOOOOOOOOOOOOO",
-    "GGGGGGGGGGGGGGGGGGGGGGGG",
-    "G.KKK..............KKK..",
-    "..KKGKK...........KKGKK.",
-    "...KKK..............KKK.",
+    "......................TTTTTTTTTTTTTTTT......",
+    "...................TTTTTTTTTTTTTTTTTTTTTTT..",
+    "..........YYY....ggggggggggggggggggggggggggg",
+    ".......OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    ".......OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "S......OCWCCCCCOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "SW.....CWCCCCCCOOOOOYYKKYYKKYYKKYYKKYYKKYYOO",
+    "SSG...CCCCCCCCCOOOOOYYKKYYKKYYKKYYKKYYKKYYOO",
+    "SSG..OCCCCCCCCCOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "SSG..OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "SSG.LLOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOrr",
+    "SSG.OOOOOOKKKOOOOOOOOOOOOOOOOOOOOOOKKKOOOOOO",
+    "SSGggOOOOKKKKKOOOOOOOOOOOOOOOOOOOOKKKKKOOOOO",
+    "SSGggSSOKKGGGKKOOOOOOOOOOOOOOOOOOKKGGGKKOOOO",
+    "SSG..gggKKGWGKKggggggggggggggggggKKGWGKKggg.",
+    "SSG.....KKGGGKK..................KKGGGKK....",
+    "SSG......KKKKK....................KKKKK.....",
+    "SSG.......KKK......................KKK......",
 )
 
 # Floats are recoloured too, but from a themed set rather than the civilian
 # one — a parade float's whole job is to be the colour of the occasion.
 PARADE_FLOAT = (
-    ".......R.W.B................",
-    "....AAAAAAAAAAAAAAAAAAAA....",
-    "...AAAAAAAAAAAAAAAAAAAAAA...",
-    "..RRRRRRRRRRRRRRRRRRRRRRRR..",
-    "..WWWWWWWWWWWWWWWWWWWWWWWW..",
-    "..BBBBBBBBBBBBBBBBBBBBBBBB..",
-    "..aaaaaaaaaaaaaaaaaaaaaaaa..",
-    "...gggggggggggggggggggggg...",
-    "....KKK..............KKK....",
-    "...KKGKK............KKGKK...",
-    "....KKK..............KKK....",
+    ".....................KK.....................",
+    "......RR..YY.........KKK...........BB..RR...",
+    ".....RRRRYYYY......KKKKK..........BBBBRRRR..",
+    ".....RRRRYYYY.......TTT...........BBBBRRRR..",
+    "......RR..YY........RRRR...........BB..RR...",
+    "......S...S.......TRRRRT...........S...S....",
+    "......S...S.HHHHHHHHHHHHHHHHHHHH...S...S....",
+    "......S...S.AAAAAAAAAAAAAAAAAAAA...S...S....",
+    "...AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...",
+    "...AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...",
+    "..HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH..",
+    ".RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.",
+    ".RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.",
+    ".WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.",
+    ".WWWWWWKKKKKWWWWWWWWWWWWWWWWWWWWKKKKKWWWWWW.",
+    ".BBBBBKKKKKKKBBBBBBBBBBBBBBBBBBKKKKKKKBBBBB.",
+    ".BBBBBKKGWGKKBBBBBBBBBBBBBBBBBBKKGWGKKBBBBB.",
+    ".ggaagKKKKKKKggaaggaaggaaggaaggKKKKKKKgaagg.",
+    ".......KKKKK....................KKKKK.......",
 )
 
 
@@ -418,7 +558,7 @@ PARADE_FLOAT = (
 #   any      always eligible
 #   day      daylight only — a school bus at 2am is jarring, not rare
 #   winter   only when the season is winter
-#   holiday  only during a holiday window
+#   holiday  daylight, and only during a holiday window
 ROSTER = [
     ("Sedan",           SEDAN,        240, "any",     CIVILIAN,  True),
     ("Pickup",          PICKUP,       200, "any",     CIVILIAN,  True),
@@ -444,6 +584,11 @@ ROSTER = [
     ("Snow plough",     SNOW_PLOUGH,  120, "winter",  None,      False),
     ("Parade float",    PARADE_FLOAT, 200, "holiday", ('green', 'red', 'blue'), False),
 ]
+
+
+# Biggest a vehicle may be. The parked slots in main.c (CAR_X) are spaced for
+# MAX_W, and MAX_H keeps the tallest truck under the top of a shop door.
+MAX_W, MAX_H = 44, 19
 
 
 def size(sprite):
@@ -474,6 +619,9 @@ def draw(cv, sprite, x0, y0, way=None):
                 continue
             if ch == 'A':
                 c = body or COLOURS['W']
+            elif ch == 'H':
+                c = tuple(255 if v >= 170 else v + 85
+                          for v in (body or COLOURS['W']))
             elif ch == 'a':
                 c = shadow or COLOURS['g']
             else:
@@ -498,9 +646,9 @@ def check_roster():
             problems.append("%s lists colourways but has no A/a slots" % name)
         if slots and not ways:
             problems.append("%s has A/a slots but no colourways" % name)
-        if max(len(r) for r in sprite) > 32:
-            problems.append("%s is wider than 32px" % name)
-        if len(sprite) > 11:
-            problems.append("%s is taller than 11 rows — the chrome will "
-                            "cover its wheels" % name)
+        if max(len(r) for r in sprite) > MAX_W:
+            problems.append("%s is wider than %dpx" % (name, MAX_W))
+        if len(sprite) > MAX_H:
+            problems.append("%s is taller than %d rows — it would stand taller "
+                            "than a shop door" % (name, MAX_H))
     return problems

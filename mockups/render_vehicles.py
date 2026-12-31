@@ -25,8 +25,8 @@ def sprite_sheet():
     f = ImageFont.truetype(FONT_DIR + 'DejaVuSans-Bold.ttf', 16)
     fs = ImageFont.truetype(FONT_DIR + 'DejaVuSans.ttf', 11)
     cols, pad, top = 5, 16, 56
-    cell_w = 30 * Z + pad
-    cell_h = 11 * Z + 38
+    cell_w = V.MAX_W * Z + pad
+    cell_h = V.MAX_H * Z + 38
     items = []
     for entry in V.ROSTER:
         name, sp, weight, when, _ways, _park = entry
@@ -53,8 +53,8 @@ def sprite_sheet():
         plate = Image.new('RGB', (w * Z + 6, h * Z + 6), (70, 70, 78))
         plate.paste(tile, (3, 3))
         im.paste(plate, (x, y))
-        d.text((x, y + 11 * Z + 10), label, font=fs, fill=(235, 235, 240))
-        d.text((x, y + 11 * Z + 24), '%s  w=%d' % (when, weight), font=fs,
+        d.text((x, y + V.MAX_H * Z + 10), label, font=fs, fill=(235, 235, 240))
+        d.text((x, y + V.MAX_H * Z + 24), '%s  w=%d' % (when, weight), font=fs,
                fill=(140, 140, 150))
     im.save(os.path.join(OUT, '_sprites.png'))
     print('sprites ->', OUT + '/_sprites.png', im.size, len(items), 'variants')
@@ -62,7 +62,7 @@ def sprite_sheet():
 
 def scene(name, sprite, phase, x, cars, label, way=None):
     cv = Canvas()
-    scene_main_street(cv, phase, cars=cars)
+    scene_main_street(cv, phase, cars=0)
     V.draw(cv, sprite, x, BASELINE, way)
     draw_chrome(cv, time_str={'day': '10:24', 'dusk': '19:47',
                               'night': '2:08'}[phase])
@@ -80,7 +80,7 @@ def crossing_strip():
     ims = []
     for k, x in enumerate(steps):
         cv = Canvas()
-        scene_main_street(cv, 'day', cars=1)
+        scene_main_street(cv, 'day', cars=0)
         V.draw(cv, V.SCHOOL_BUS, x, BASELINE)
         draw_chrome(cv, time_str='10:2%d' % k)
         ims.append(cv.im)

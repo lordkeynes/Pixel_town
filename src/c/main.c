@@ -1249,6 +1249,10 @@ static const Shop SHOPS[] = {
 // Street furniture. Lampposts stand on the seams BETWEEN storefronts, where
 // the only thing at globe height is two sign frames meeting — a post in the
 // middle of a shop drops its globe onto the lettering.
+//
+// Trees share the seams, and the hydrant and mailbox stand by the doors: the
+// middle of a shop window is where the holiday hearts, flags and wreaths hang,
+// and a tree planted there hides them.
 typedef struct { uint16_t x; uint8_t h; } LampSpec;
 typedef struct { uint16_t x; uint8_t h, r; } TreeSpec;
 
@@ -1261,22 +1265,22 @@ static const TreeSpec TREES[] = {{88, 32, 10}, {174, 32, 10}};
 // there is nowhere else on a 260px circle to put them: below y=236 the chord
 // has closed to the bezel. Trees, lamps, hydrant and mailbox carry the street.
 #define HAS_CARS  0
-#define HYDRANT_X 110
-#define MAILBOX_X 200
+#define HYDRANT_X 122
+#define MAILBOX_X 206
 #elif defined(PBL_PLATFORM_EMERY)
 static const LampSpec LAMPS[] = {{42, 38}, {122, 38}, {196, 34}};
-static const TreeSpec TREES[] = {{66, 28, 8}, {142, 26, 8}};
+static const TreeSpec TREES[] = {{84, 28, 8}, {158, 26, 8}};
 #define HAS_CARS  1
-static const uint16_t CAR_X[] = {30, 96, 162};
-#define HYDRANT_X 100
-#define MAILBOX_X 172
+static const uint16_t CAR_X[] = {33, 100, 167};   // slot centres
+#define HYDRANT_X 114
+#define MAILBOX_X 186
 #else
 static const LampSpec LAMPS[] = {{36, 28}, {108, 28}};
-static const TreeSpec TREES[] = {{55, 20, 6}, {120, 18, 6}};
+static const TreeSpec TREES[] = {{71, 20, 6}, {3, 18, 6}};
 #define HAS_CARS  1
-static const uint16_t CAR_X[] = {16, 86};
-#define HYDRANT_X 72
-#define MAILBOX_X 128
+static const uint16_t CAR_X[] = {34, 104};        // slot centres
+#define HYDRANT_X 62
+#define MAILBOX_X 132
 #endif
 
 #define LAMP_COUNT ((int)(sizeof(LAMPS) / sizeof(LAMPS[0])))
@@ -1393,6 +1397,14 @@ static void draw_shopfront(GContext *ctx, int x0, int x1, int ground_y,
     int dx = x1 - 4 - door_w;
 
     fill_rect(ctx, x0 + 3, y0, dx - 3, y1, win);
+    if (!lit) {
+        // Unlit glass catches the sky: two slanting glints across the window.
+        RGB glint = lighten(dark_win);
+        for (int k = 0; k < 8; k++) {
+            px(ctx, x0 + 11 - k, y0 + 1 + k, glint);
+            if (k < 5) px(ctx, x0 + 14 - k, y0 + 1 + k, glint);
+        }
+    }
     for (int mx = x0 + 12; mx < dx - 3; mx += MULLION_STEP) vline(ctx, mx, y0, y1, trim);
     frame_rect(ctx, x0 + 2, y0 - 1, dx - 2, y1 + 1, darken(trim));
     if (lit) hline(ctx, x0 + 2, dx - 2, y1 + 2, (RGB){170, 85, 0});
@@ -1415,6 +1427,15 @@ static void draw_shop(GContext *ctx, const Shop *s, Tone tone,
     int x0 = s->x0, x1 = s->x1, roof = s->roof;
 
     fill_rect(ctx, x0, roof, x1, GROUND_Y, wall);
+    // Scattered darker bricks, two pixels each on a running bond. A full grid
+    // of mortar lines at this scale turns the whole wall to noise.
+    if (s->facade == F_BRICK_RED || s->facade == F_BRICK_DARK) {
+        for (int y = roof + 6; y < GROUND_Y - BELT; y += 3) {
+            for (int x = x0 + 2 + ((y / 3) & 1) * 2; x < x1 - 2; x += 4) {
+                if (hash3(x, y, 3) < 56) hline(ctx, x, x + 1, y, trim);
+            }
+        }
+    }
 
     int cap = draw_cornice(ctx, x0, x1, roof, tone, s->cornice);
 
@@ -1499,19 +1520,22 @@ static void draw_tree(GContext *ctx, int x, int ground_y, int h, int r, Tone ton
     RGB trunk = (tone == TONE_DAY || tone == TONE_DULL) ? (RGB){85, 85, 0} : BLACK;
 
     if (trees_are_bare()) {
-        // Winter: a bare silhouette. Foliage colours never reach here.
-        vline(ctx, x, ground_y - h, ground_y, trunk);
-        vline(ctx, x - 1, ground_y - h + 6, ground_y, trunk);
-        for (int k = 0; k < 6; k++) {
-            px(ctx, x - 1 - k, ground_y - h - k, trunk);
-            px(ctx, x + 1 + k, ground_y - h - k + 1, trunk);
-        }
-        static const int8_t tw[6][2] = {{-4,-8},{-6,-12},{3,-10},{5,-14},{-3,-14},{2,-16}};
-        for (int i = 0; i < 6; i++) {
-            px(ctx, x + tw[i][0], ground_y - h + tw[i][1], trunk);
-        }
-        if (snow_on_ground()) {
-            for (int k = 0; k < 5; k++) px(ctx, x - 1 - k, ground_y - h - k - 1, SNOW);
+        // Winter: a bare silhouette, kept inside the summer crown's height.
+        // Branches reaching any higher scratch through the shop names.
+        int top = ground_y - h, fork = top + r + 4;
+        vline(ctx, x, top + 2, ground_y, trunk);
+        vline(ctx, x + 1, fork, ground_y, trunk);
+        for (int k = 1; k < r; k++) {
+            px(ctx, x - k, fork - k, trunk);
+            px(ctx, x + k, fork - 2 - k, trunk);
+            if (k > r / 2) {                              // forked twigs
+                px(ctx, x - r / 2, fork - k - 1, trunk);
+                px(ctx, x + r / 2, fork - 3 - k, trunk);
+            }
+            if (snow_on_ground() && (k & 1)) {
+                px(ctx, x - k, fork - k - 1, SNOW);
+                px(ctx, x + k, fork - 3 - k, SNOW);
+            }
         }
         return;
     }
@@ -1696,9 +1720,10 @@ static uint8_t flat_mask(int i, int cur_min, int sunset) {
 // eight different cars. Service vehicles have no slots and must not be
 // recoloured — a green ambulance is worse than no variety at all.
 //
-// Every sprite is at most 11 rows with its wheels in the last three, because
-// the sunrise/sunset row sits at y=204..224 straight across the road and the
-// only clear strip is the ~11px between the shopfronts and the chrome.
+// Sized against the shop doors: a car is 13 rows to a door's 21, a truck 17-19.
+// Vehicles stand on STREET_Y - 1, because the sunrise/sunset row sits straight
+// across the road below that and would cover their wheels; they grow UP, in
+// front of the shop glass, not down.
 
 #define VW_ANY      1
 #define VW_DAY      2
@@ -1733,326 +1758,466 @@ static const RGB VEH_WAYS[][2] = {
 #define VEH_WAY_COUNT 10
 
 static const char *const VEH_SEDAN[] = {
-    ".......ggggggg........",
-    ".....ggCCCCCCCgg......",
-    "...AAAAAAAAAAAAAAAA...",
-    "..AAAAAAAAAAAAAAAAAA..",
-    ".YAAAAAAAAAAAAAAAAAAr.",
-    ".AAAAAAAAAAAAAAAAAAAA.",
-    "..aaaaaaaaaaaaaaaaaa..",
-    "...KKK..........KKK...",
-    "..KKGKK........KKGKK..",
-    "...KKK..........KKK...",
+    "............HHHHHHHHHH............",
+    "..........ACCCCCCACCCCA...........",
+    ".........ACWCCCCCACCCCCCA.........",
+    "........ACWCCCCCCACCCCCCCCA.......",
+    "..HHHHHHHHHHHHHHHHHHHHHHHHHHHHHH..",
+    ".AAAAAAAAAAAAAAAAaAAAAAAAAAAAAAAA.",
+    "LLAAAAKKKAAAAAAAAaASSAAAAKKKAAAArr",
+    "AAAAAKKKKKAAAAAAAaAAAAAAKKKKKAAAAA",
+    "SSAAKKGGGKKAAAAAAaAAAAAKKGGGKKAASS",
+    ".aaaKKGWGKKaaaaaaaaaaaaKKGWGKKaaa.",
+    "..ggKKGGGKKggggggggggggKKGGGKKgg..",
+    ".....KKKKK..............KKKKK.....",
+    "......KKK................KKK......",
 };
 static const char *const VEH_PICKUP[] = {
-    "...AAAAAAA............",
-    ".ggAAAAAAA............",
-    ".gCCgAAAAA............",
-    "AAAAAAAAAAAAAAAAAAAAAA",
-    "YAAAAAAAAAAAAAAAAAAAAr",
-    "AAAAAAAAAggggggggggAAA",
-    "AAAAAAAAAggggggggggAAA",
-    "aaaaaaaaaaaaaaaaaaaaaa",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    "....................................",
+    "........HHHHHHHHH...................",
+    ".......CWCCCACCCCA..................",
+    ".......WCCCCACCCCA..................",
+    "......CCCCCCACCCCA..................",
+    ".....CACCCCCACCCCA..................",
+    ".HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
+    "AAAAAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAA",
+    "LLAAAAKKKAAAaASSAAaaaaaaaaaKKKaaaarr",
+    "AAAAAKKKKKAAaAAAAAaaaaaaaaKKKKKaaaAA",
+    "AAAAKKGGGKKAaAAAAAaaaaaaaKKGGGKKaaAA",
+    "SSSAKKGWGKKAaAAAAAAAAAAAAKKGWGKKASSS",
+    ".aaaKKGGGKKaaaaaaaaaaaaaaKKGGGKKaaa.",
+    ".....KKKKK................KKKKK.....",
+    "......KKK..................KKK......",
 };
 static const char *const VEH_HATCHBACK[] = {
-    ".....gggggggg.....",
-    "...ggCCCCCCCgg....",
-    "..AAAAAAAAAAAAAA..",
-    ".AAAAAAAAAAAAAAAA.",
-    ".YAAAAAAAAAAAAAAr.",
-    ".AAAAAAAAAAAAAAAA.",
-    "..aaaaaaaaaaaaaa..",
-    "...KKK......KKK...",
-    "..KKGKK....KKGKK..",
-    "...KKK......KKK...",
+    "..........HHHHHHHHHHHH......",
+    "........ACCCCCCACCCCCCA.....",
+    ".......ACWCCCCCACCCCCCCA....",
+    "......ACWCCCCCCACCCCCCCCCA..",
+    "..HHHHHHHHHHHHHHHHHHHHHHHH..",
+    ".AAAAAAAAAAAAAAaAAAAAAAAAAA.",
+    "LLAAAKKKAAAAAAAaASSAKKKAAArr",
+    "AAAAKKKKKAAAAAAaAAAKKKKKAAAA",
+    "SSAKKGGGKKAAAAAaAAKKGGGKKASS",
+    ".aaKKGWGKKaaaaaaaaKKGWGKKaa.",
+    "..gKKGGGKKggggggggKKGGGKKg..",
+    "....KKKKK..........KKKKK....",
+    ".....KKK............KKK.....",
 };
 static const char *const VEH_WAGON[] = {
-    ".....gggggggggggg.....",
-    "...ggCCCCCCCCCCCCgg...",
-    "..AAAAAAAAAAAAAAAAAAA.",
-    ".AAAAAAAAAAAAAAAAAAAAA",
-    ".YAAAAAAAAAAAAAAAAAAAr",
-    ".AAAAAAAAAAAAAAAAAAAAA",
-    "..aaaaaaaaaaaaaaaaaaa.",
-    "...KKK...........KKK..",
-    "..KKGKK.........KKGKK.",
-    "...KKK...........KKK..",
+    "...........HgggggggggggggggggggH..",
+    ".........ACCCCCCACCCCCCCACCCCCCA..",
+    "........ACWCCCCCACCCCCCCACCCCCCA..",
+    ".......ACWCCCCCCACCCCCCCACCCCCCCA.",
+    "..HHHHHHHHHHHHHHHHHHHHHHHHHHHHHH..",
+    ".AAAAAAAAAAAAAAAaAAAAAAAAAAAAAAAA.",
+    "LLAAAAKKKAAAAAAAaASSAAAAAKKKAAAArr",
+    "AAAAAKKKKKAAAAAAaAAAAAAAKKKKKAAAAA",
+    "SSAAKKGGGKKAAAAAaAAAAAAKKGGGKKAASS",
+    ".aaaKKGWGKKaaaaaaaaaaaaKKGWGKKaaa.",
+    "..ggKKGGGKKggggggggggggKKGGGKKgg..",
+    ".....KKKKK..............KKKKK.....",
+    "......KKK................KKK......",
 };
 static const char *const VEH_PANEL_VAN[] = {
-    "..AAAAAAAAAAAAAAAA..",
-    ".gCCgAAAAAAAAAAAAAA.",
-    "AAAAAAAAAAAAAAAAAAAA",
-    "AAAAAAAAAAAAAAAAAAAA",
-    "AAAAAGGGGGGGGGGAAAAA",
-    "YAAAAGGGGGGGGGGAAAAr",
-    "AAAAAAAAAAAAAAAAAAAA",
-    "aaaaaaaaaaaaaaaaaaaa",
-    "..KKK..........KKK..",
-    ".KKGKK........KKGKK.",
-    "..KKK..........KKK..",
+    ".....HHHHHHHHHHHHHHHHHHHHHHHHHHHH.",
+    "....AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "....ACWCCCAaAAAAAAAAAAAAAAAAAAAAAA",
+    "...AAWCCCCAaAAAAAAAAAAAAAAAAAAAAAA",
+    "...ACCCCCCAaAAGGGGGGGGGGGGGGGGGAAA",
+    "...CCCCCCCAaAAGWWWWWWWWWWWWWWWGAAA",
+    "..ACCCCCCCAaAAGGGGGGGGGGGGGGGGGAAA",
+    "..AAAAAAAAAaAAGWWWWWWWWWWWGGGGGAAA",
+    "AAAAAAAAAAAaAAGGGGGGGGGGGGGGGGGAAA",
+    "LLAAAAAAAAAaAAGGGGGGGGGGGGGGGGGArr",
+    "AAAAAAKKKAAaAAAAAAAAAAAAAKKKAAAAAA",
+    "AAAAAKKKKKAaAAAAAAAAAAAAKKKKKAAAAA",
+    "AAAAKKGGGKKaAAAAAAAAAAAKKGGGKKAAAA",
+    "SSAAKKGWGKKAAAAAAAAAAAAKKGWGKKAAAA",
+    ".aaaKKGGGKKaaaaaaaaaaaaKKGGGKKaaaa",
+    ".....KKKKK..............KKKKK.....",
+    "......KKK................KKK......",
 };
 static const char *const VEH_LOADED_PICKUP[] = {
-    "...AAAAAAA...TTTTTT...",
-    ".ggAAAAAAA..TTTTTTTT..",
-    ".gCCgAAAAA.TTTTTTTTTT.",
-    "AAAAAAAAAAAAAAAAAAAAAA",
-    "YAAAAAAAAAAAAAAAAAAAAr",
-    "AAAAAAAAAggggggggggAAA",
-    "AAAAAAAAAggggggggggAAA",
-    "aaaaaaaaaaaaaaaaaaaaaa",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    "........................TTTTT.......",
+    "........HHHHHHHHH....TTTTTTOTTTT....",
+    ".......CWCCCACCCCA...TTTTOTTTTOT....",
+    ".......WCCCCACCCCA.TTTTOTTTTTTTTTT..",
+    "......CCCCCCACCCCA.TTOTTTTTTTOTTTT..",
+    ".....CACCCCCACCCCA.TTTTTTTTTTTTTOT..",
+    ".HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
+    "AAAAAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAA",
+    "LLAAAAKKKAAAaASSAAaaaaaaaaaKKKaaaarr",
+    "AAAAAKKKKKAAaAAAAAaaaaaaaaKKKKKaaaAA",
+    "AAAAKKGGGKKAaAAAAAaaaaaaaKKGGGKKaaAA",
+    "SSSAKKGWGKKAaAAAAAAAAAAAAKKGWGKKASSS",
+    ".aaaKKGGGKKaaaaaaaaaaaaaaKKGGGKKaaa.",
+    ".....KKKKK................KKKKK.....",
+    "......KKK..................KKK......",
 };
 static const char *const VEH_MAIL_TRUCK[] = {
-    "...WWWWWWWWWWWWWW.",
-    ".ggWWWWWWWWWWWWWW.",
-    ".gCCgWWWWWWWWWWWW.",
-    "WWWWWWWWWWWWWWWWWW",
-    "bbbbbbbbbbbbbbbbbb",
-    "YWWWWWWWWWWWWWWWWr",
-    "WWWWWWWWWWWWWWWWWW",
-    "GGGGGGGGGGGGGGGGGG",
-    "..KKK........KKK..",
-    ".KKGKK......KKGKK.",
-    "..KKK........KKK..",
+    "....WWWWWWWWWWWWWWWWWWWWWWWWW.",
+    "...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    "...WCWCCCCWGWWWWWWWWWWWWWWWWWW",
+    "...WWCCCCCWGWWWbbbbbbWWWWWWWWW",
+    "...CCCCCCCWGWWWbWWWbbbbWWWWWWW",
+    "..CCCCCCCCWGWWWbbbbbbWWWWWWWWW",
+    "..CCCCCCCCWGWWWbbbbbbWWWWWWWWW",
+    ".WWWWWWWWWWGWWWWWWWWWWWWWWWWWW",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "LLWWWKKKWWWGWWWWWWWWWWKKKWWWWW",
+    "WWWWKKKKKWWGWWWWWWWWWKKKKKWWrr",
+    "WWWKKGGGKKWGWWWWWWWWKKGGGKKWWW",
+    "SSWKKGWGKKWWWWWWWWWWKKGWGKKWWW",
+    ".GGKKGGGKKGGGGGGGGGGKKGGGKKGG.",
+    "....KKKKK............KKKKK....",
+    ".....KKK..............KKK.....",
 };
 static const char *const VEH_SCHOOL_BUS[] = {
-    ".YYYYYYYYYYYYYYYYYYYYYYYY.",
-    "YYYYYYYYYYYYYYYYYYYYYYYYYY",
-    "YCCYYCCYYCCYYCCYYCCYYCCYYY",
-    "YYYYYYYYYYYYYYYYYYYYYYYYYY",
-    "KKKKKKKKKKKKKKKKKKKKKKKKKK",
-    "YYYYYYYYYYYYYYYYYYYYYYYYYY",
-    "OYYYYYYYYYYYYYYYYYYYYYYYYr",
-    "gggggggggggggggggggggggggg",
-    "..KKK................KKK..",
-    ".KKGKK..............KKGKK.",
-    "..KKK................KKK..",
+    "..WWROWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWORWW.",
+    ".YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
+    ".YCWCCYYWCCCYWCCCYWCCCYWCCCYWCCCYWCCCYWCCCYY",
+    ".YWCCCYYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYY",
+    ".YCCCCYYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYY",
+    ".YCCCCYYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYCCCCYY",
+    ".YCCCCYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
+    "YOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "LLYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYrr",
+    "YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
+    "KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "YYYYYYKKKKKYYYYYYYYYYYYYYYYYYYYYYKKKKKYYYYYY",
+    "ggYYYKKGGGKKYYYYYYYYYYYYYYYYYYYYKKGGGKKYYYgg",
+    ".ggggKKGWGKKggggggggggggggggggggKKGWGKKgggg.",
+    ".....KKGGGKK....................KKGGGKK.....",
+    "......KKKKK......................KKKKK......",
+    ".......KKK........................KKK.......",
 };
 static const char *const VEH_BOX_TRUCK[] = {
-    "....AAAAAAAAAAAAAAAAAAAA",
-    "..ggAAAAAAAAAAAAAAAAAAAA",
-    ".gCCgAAAAAAAAAAAAAAAAAAA",
-    "AAAAAAAAAAAAAAAAAAAAAAAA",
-    "AAAAAAAAAAAAAAAAAAAAAAAA",
-    "YAAAAAAAAAAAAAAAAAAAAAAr",
-    "AAAAAAAAAAAAAAAAAAAAAAAA",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "..KKK..............KKK..",
-    ".KKGKK............KKGKK.",
-    "..KKK..............KKK..",
+    "...........HHHHHHHHHHHHHHHHHHHHHHHHHHHHH",
+    "...........aAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "...........aAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "...........aAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "...AAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "...AAAAAAAAaAAAaaaaaaaaaaaaaaaaaaaaaAAAa",
+    "...ACWCCCAAaAAAaAAAAAAAAAAAAAAAAAAAaAAAa",
+    "...CWCCCCAAaAAAaaaaaaaaaaaaaaaaaaaaaAAAa",
+    "..CCCCCCCAAaAAAaaaaaaaaaaaaaaaaaaaaaAAAa",
+    ".ACCCCCCCAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    ".AAAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "LLAAAAAAAAAaAAAAAAAAAAAAAAAAAAAAAAAAAAAa",
+    "AAAAAKKKAAAaAAAAAAAAAAAAAAAAAAAKKKAAAAAa",
+    "AAAAKKKKKAAaAAAAAAAAAAAAAAAAAAKKKKKAAAAa",
+    "SSSKKGGGKKgggggggggggggggggggKKGGGKKggrr",
+    "...KKGWGKKgggggggggggggggggggKKGWGKKggg.",
+    "...KKGGGKK...................KKGGGKK....",
+    "....KKKKK.....................KKKKK.....",
+    ".....KKK.......................KKK......",
 };
 static const char *const VEH_POLICE_CRUISER[] = {
-    "........R.B...........",
-    ".......ggggg..........",
-    ".....ggCCCCCgg........",
-    "...WWWWWWWWWWWWWWWW...",
-    "..WWWWWWWWWWWWWWWWWW..",
-    ".YWWWWbbbbbbbWWWWWWWr.",
-    ".WWWWWbbbbbbbWWWWWWWW.",
-    "..GGGGGGGGGGGGGGGGGG..",
-    "...KKK..........KKK...",
-    "..KKGKK........KKGKK..",
-    "...KKK..........KKK...",
+    "..............RRR.BBB.............",
+    "..............RRRgBBB.............",
+    "............WWWWWWWWWW............",
+    "..........WCCCCCCWCCCCW...........",
+    ".........WCWCCCCCWCCCCCCW.........",
+    "........WCWCCCCCCWCCCCCCCCW.......",
+    "..WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW..",
+    ".WWWWWWWWbbbbbbbbKbbbbbbWWWWWWWWW.",
+    "LLWWWWKKKbbbWWWbbKbSSbbbWKKKWWWWrr",
+    "WWWWWKKKKKbbbbbbbKbbbbbbKKKKKWWWWW",
+    "SSWWKKGGGKKbbbbbbKbbbbbKKGGGKKWWSS",
+    ".GGGKKGWGKKGGGGGGGGGGGGKKGWGKKGGG.",
+    "..ggKKGGGKKggggggggggggKKGGGKKgg..",
+    ".....KKKKK..............KKKKK.....",
+    "......KKK................KKK......",
 };
 static const char *const VEH_TRACTOR[] = {
-    "........AAAAAAA.....",
-    "......AACCCCCAA.....",
-    "......AAAAAAAAA.....",
-    "...AAAAAAAAAAAAAA...",
-    ".YAAAAAAAAAAAAAAAA..",
-    "...AAAAAAAAAAAAAA...",
-    "..KKK....KKKKKKK....",
-    ".KKKKK..KKKKKKKKK...",
-    ".KKGKK..KKKKGKKKK...",
-    ".KKKKK..KKKKKKKKK...",
-    "..KKK....KKKKKKK....",
+    "...............HHHHHHHHHHHH...",
+    ".......gg.....AAAAAAAAAAAAAA..",
+    "........g.......ACWCCCCCCA....",
+    "........g.......AWCCCCCCCA....",
+    "........g.......ACCCCCCCCA....",
+    "........g.......ACCCCCCCCA....",
+    "........g.......ACCCCCCCCA....",
+    "...HHHHHHHHHHHHHA...KKKKKA....",
+    "..AAAAAAAAAAAAAAAAKKKKKKKKKA..",
+    "..LLaaaaaaaaAAAAAKKKKKKKKKKK..",
+    "..AAaaaaaaaaAAAAAKKKYYYYYKKK..",
+    "..AKKKKKAAAAAAAAKKKYYYYYYYKKK.",
+    "..KKKKKKKaaaaaaaKKKYYYKYYYKKK.",
+    "..KKYYYKKaaaaaaaKKKYYYYYYYKKK.",
+    "..KKYKYKK........KKKYYYYYKKK..",
+    "..KKYYYKK........KKKKKKKKKKK..",
+    "..KKKKKKK.........KKKKKKKKK...",
+    "...KKKKK............KKKKK.....",
 };
 static const char *const VEH_SHERIFF_SUV[] = {
-    "......R.B...........",
-    "...WWWWWWWWWWWWWWWW.",
-    ".ggCCCgCCCCgCCCCgWW.",
-    "WWWWWWWWWWWWWWWWWWWW",
-    "WWWWWWWWWWWWWWWWWWWW",
-    "WWWWWnnnnnnnnnWWWWWW",
-    "YWWWWWWWWWWWWWWWWWWr",
-    "GGGGGGGGGGGGGGGGGGGG",
-    "..KKK..........KKK..",
-    ".KKGKK........KKGKK.",
-    "..KKK..........KKK..",
+    ".............RRR.BBB..............",
+    ".............RRRgBBB..............",
+    ".........WWWWWWWWWWWWWWWWWWWWWWW..",
+    ".......WCWCCCCCWCWCCCCCWCWCCCCCCWW",
+    ".......CCCCCCCCWCCCCCCCWCCCCCCCCWW",
+    "......CCCCCCCCCWCCCCCCCWCCCCCCCCWW",
+    ".....CCCCCCCCCCWCCCCCCCWCCCCCCCCWW",
+    ".WWWWWWWWWWWWWWGWWWWWWWGWWWWWWWWWW",
+    "WWWWWWWWWWWWWWWGWWWWWWWGWWWWWWWWWW",
+    "LLnnnnnnnnYYYnnGnnnnnnnGnnnnnnnnrr",
+    "nnnnnnKKKnYYYnnGnnnnnnnGnKKKnnnnnn",
+    "WWWWWKKKKKWWWWWGWWWWWWWGKKKKKWWWWW",
+    "WWWWKKGGGKKWWWWGWWWWWWWKKGGGKKWWWW",
+    "SSWWKKGWGKKWWWWWWWWWWWWKKGWGKKWWSS",
+    ".GGGKKGGGKKGGGGGGGGGGGGKKGGGKKGGG.",
+    ".....KKKKK..............KKKKK.....",
+    "......KKK................KKK......",
 };
 static const char *const VEH_SHORT_BUS[] = {
-    "...YYYYYYYYYYYYYYYY.",
-    ".ggYYYYYYYYYYYYYYYY.",
-    ".gCCgYYYYYCCYYCCYYYY",
-    "YYYYYYYYYYYYYYYYYYYY",
-    "KKKKKKKKKKKKKKKKKKKK",
-    "YYYYYYYYYYYYYYYYYYYY",
-    "OYYYYYYYYYYYYYYYYYYr",
-    "gggggggggggggggggggg",
-    "..KKK..........KKK..",
-    ".KKGKK........KKGKK.",
-    "..KKK..........KKK..",
+    "......WWROWWWWWWWWWWWWWWWWWORWW.",
+    ".....YYYYYYYYYYYYYYYYYYYYYYYYYYY",
+    ".....YCWCCYYWCCCYWCCCYWCCCYWCCCY",
+    ".....YWCCCYYCCCCYCCCCYCCCCYCCCCY",
+    "...gggCCCCYYCCCCYCCCCYCCCCYCCCCY",
+    "...gggCCCCYYCCCCYCCCCYCCCCYCCCCY",
+    "...gggCCCCYYYYYYYYYYYYYYYYYYYYYY",
+    "YYYYYOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "LLYYYYYYYYYYYYYYYYYYYYYYYYYYYYrr",
+    "YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY",
+    "KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "YYYYKKKKKYYYYYYYYYYYYYKKKKKYYYYY",
+    "ggYKKGGGKKYYYYYYYYYYYKKGGGKKYYgg",
+    ".ggKKGWGKKgggggggggggKKGWGKKggg.",
+    "...KKGGGKK...........KKGGGKK....",
+    "....KKKKK.............KKKKK.....",
+    ".....KKK...............KKK......",
 };
 static const char *const VEH_CAMPER[] = {
-    "..AAAAAAAAAAAAAAAAAAAAAA",
-    "..AAAAAAAAAAAAAAAAAAAAAA",
-    ".gCCgAAAAAAAAAAAAAAAAAAA",
-    "AAAAAAAACCCCAAAACCCCAAAA",
-    "AAAAAAAAAAAAAAAAAAAAAAAA",
-    "YAAAAAAAAAAAAAAAAAAAAAAr",
-    "AAAAAAAAAAAAAAAAAAAAAAAA",
-    "aaaaaaaaaaaaaaaaaaaaaaaa",
-    "..KKK..............KKK..",
-    ".KKGKK............KKGKK.",
-    "..KKK..............KKK..",
+    "..HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH.",
+    ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "AAAAAAAAAAAACWCCCCCAAaaaaAACWCCCCCCCAAAA",
+    "AAAAAAAAAAAACCCCCCCAAaCCaAACCCCCCCCCAAAA",
+    "...CWCCCAAAACCCCCCCAAaCCaAACCCCCCCCCAAAA",
+    "...CCCCCAAAACCCCCCCAAaCCaAACCCCCCCCCAAAA",
+    ".AACCCCCAAAAAAAAAAAAAaaaaAAAAAAAAAAAAAAA",
+    "AAAAAAAAAAAAAAAAAAAAAaaaaAAAAAAAAAAAAAAA",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "LLAAAAAAAAAAAAAAAAAAAaaaaOOOOOOOOOOOOOOO",
+    "AAAAAAKKKAAAAAAAAAAAAaaaaAAAAAKKKAAAAArr",
+    "AAAAAKKKKKAAAAAAAAAAAaaaaAAAAKKKKKAAAAAA",
+    "SSAAKKGGGKKAAAAAAAAAAAAAAAAAKKGGGKKAAAAA",
+    ".aaaKKGWGKKaaaaaaaaaaaaaaaaaKKGWGKKaaaa.",
+    "....KKGGGKK.................KKGGGKK.....",
+    ".....KKKKK...................KKKKK......",
+    "......KKK.....................KKK.......",
 };
 static const char *const VEH_AMBULANCE[] = {
-    "......R.B.............",
-    "...WWWWWWWWWWWWWWWWWW.",
-    ".ggWWWWWWWWWWWWWWWWWW.",
-    ".gCCgWWWWWWWWWWWWWWWW.",
-    "WWWWWWWWWWWWWWWWWWWWWW",
-    "WWWWWRRRRRRRRRRRWWWWWW",
-    "YWWWWWWWWWWWWWWWWWWWWr",
-    "RRRRRRRRRRRRRRRRRRRRRR",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    "..............RRR.BBB................",
+    "..............RRRgBBB................",
+    "............WWWWWWWWWWWWWWWWWWWWWWWWW",
+    "............GWWWWWWWWWWRRRWWWWWWWWWWW",
+    "...WWWWWWWWWGWWWWWWWWWWRRRWWWWCWCCCWW",
+    "...WWWWWWWWWGWWWWWWWWRRRRRRRWWCCCCCWW",
+    "...WCWCCCCWWGWWWWWWWWRRRRRRRWWCCCCCWW",
+    "...CWCCCCCWWGWWWWWWWWRRRRRRRWWCCCCCWW",
+    "..CCCCCCCCWWGWWWWWWWWWWRRRWWWWWWWWWWW",
+    ".WCCCCCCCCWWGWWWWWWWWWWRRRWWWWWWWWWWW",
+    "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "LLWWWWKKKWWWGWWWWWWWWWWWWWWKKKWWWWWrr",
+    "WWWWWKKKKKWWGWWWWWWWWWWWWWKKKKKWWWWWW",
+    "SSSWKKGGGKKWWWWWWWWWWWWWWKKGGGKKWWWWW",
+    ".GGGKKGWGKKGGGGGGGGGGGGGGKKGWGKKGGGG.",
+    "....KKGGGKK..............KKGGGKK.....",
+    ".....KKKKK................KKKKK......",
+    "......KKK..................KKK.......",
 };
 static const char *const VEH_TOW_TRUCK_BOOM[] = {
-    "..............SSSSSS..",
-    "............SSS.......",
-    "...TTTTTTT.SS.........",
-    ".ggTTTTTTTSS..........",
-    ".gCCgTTTTTTTTTTTTTTTT.",
-    "TTTTTTTTTTTTTTTTTTTTTT",
-    "YTTTTTTTTTTTTTTTTTTTTr",
-    "gggggggggggggggggggggg",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    "................................SS....",
+    "..............................SSgg....",
+    "......OOO...................SSS.gg....",
+    "...TTTTTTTTTTTT...........SSS...gg....",
+    "...TTTTTTTTTTTT.........SSS.....gg....",
+    "...TCWCCCCCCTTT.......SSS.......gg....",
+    "...CWCCCCCCCTTT.....SSS........KK.....",
+    "..CCCCCCCCCCTTT...SSS..........K......",
+    ".TCCCCCCCCCCTTT.gggg..................",
+    ".TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "LLTTTTTTTTTTTTTTOOOOOOOOOOOOOOOOOOOOrr",
+    "TTTTTTKKKTTTTTTTOOOOOOOOOOOOOKKKOOOOTT",
+    "TTTTTKKKKKTTTTTTTTTTTTTTTTTTKKKKKTTTTT",
+    "SSSTKKGGGKKTTTTTTTTTTTTTTTTKKGGGKKTTTT",
+    ".gggKKGWGKKggggggggggggggggKKGWGKKgggg",
+    "....KKGGGKK................KKGGGKK....",
+    ".....KKKKK..................KKKKK.....",
+    "......KKK....................KKK......",
 };
 static const char *const VEH_DUMP_TRUCK[] = {
-    "....GGGGGGGGGGGGGGGG..",
-    "..GGGGGGGGGGGGGGGGGG..",
-    ".ggGGGGGGGGGGGGGGGGG..",
-    ".gCCgOOOOOOOOOOOOOOO..",
-    "OOOOOOOOOOOOOOOOOOOOOO",
-    "YOOOOOOOOOOOOOOOOOOOOr",
-    "OOOOOOOOOOOOOOOOOOOOOO",
-    "gggggggggggggggggggggg",
-    "..KKK.......KKK..KKK..",
-    ".KKGKK.....KKGKK.KKGKK",
-    "..KKK.......KKK..KKK..",
+    ".................TTTOTTTTTOTTTT.......",
+    "..........GGGGGGGGGGGGGGGGGGGGGGGGG...",
+    "............GGGGGGGGGGGGGGGGGGGGGGGGGG",
+    "...OOOOOOOOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "...OOOOOOOOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "...OCWCCCCOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "...CWCCCCCOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "..CCCCCCCCOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    ".OCCCCCCCCOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    ".OOOOOOOOOOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "LLOOOOOOOOOOO.GGGGgGGGGgGGGGgGGGGgGGGG",
+    "OOOOOKKKOOOOO..gggggggggKKKgggggKKKgg.",
+    "OOOOKKKKKOOOOOOOOOOOOOOKKKKKOOOKKKKKrr",
+    "SSSKKGGGKKOOOOOOOOOOOOKKGGGKKOKKGGGKKO",
+    ".ggKKGWGKKggggggggggggKKGWGKKgKKGWGKK.",
+    "...KKGGGKK............KKGGGKK.KKGGGKK.",
+    "....KKKKK..............KKKKK...KKKKK..",
+    ".....KKK................KKK.....KKK...",
 };
 static const char *const VEH_TOW_FLATBED[] = {
-    "...TTTTTTT............",
-    ".ggTTTTTTT............",
-    ".gCCgTTTTTTTTTTTTTTTT.",
-    "TTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTGGGGGGGGGGGGG",
-    "YTTTTTTTTGGGGGGGGGGGGr",
-    "TTTTTTTTTTTTTTTTTTTTTT",
-    "gggggggggggggggggggggg",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    "......OOO.................................",
+    "...TTTTTTTTTTT............................",
+    "...TTTTTTTTTTT............................",
+    "...TCWCCCCCTTT............................",
+    "...CWCCCCCCTTT............................",
+    "..CCCCCCCCCTTTg...........................",
+    ".TCCCCCCCCCTTTg...........................",
+    ".TTTTTTTTTTTTTgggg........................",
+    "LLTTTTTTTTTTTTgSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "TTTTTTKKKTTTTTSSSSSSSSSSSSKKKSSSSSSKKKSSSS",
+    "TTTTTKKKKKTTTTgggggggggggKKKKKggggKKKKKgrr",
+    "SSSTKKGGGKKTTTggggggggggKKGGGKKggKKGGGKKgg",
+    ".gggKKGWGKKgggggggggggggKKGWGKKggKKGWGKKgg",
+    "....KKGGGKK.............KKGGGKK..KKGGGKK..",
+    ".....KKKKK...............KKKKK....KKKKK...",
+    "......KKK.................KKK......KKK....",
 };
 static const char *const VEH_FIRE_PUMPER[] = {
-    "....RRRRRRRRRRRRRRRRRRRR",
-    "..ggRRRRRRRRRRRRRRRRRRRR",
-    ".gCCgRRRRRRRRRRRRRRRRRRR",
-    "RRRRRRSSSSSSSSSSSSSSRRRR",
-    "RRRRRRSSSSSSSSSSSSSSRRRR",
-    "YRRRRRRRRRRRRRRRRRRRRRRr",
-    "RRRRRRRRRRRRRRRRRRRRRRRR",
-    "GGGGGGGGGGGGGGGGGGGGGGGG",
-    "..KKK.......KKK.....KKK.",
-    ".KKGKK.....KKGKK...KKGKK",
-    "..KKK.......KKK.....KKK.",
+    ".....RRRBBB...............................",
+    ".....RRRBBB...............................",
+    "...RRRRRRRRRRRSSSSSSSSSSSSSSSSSSSSSSSSSSS.",
+    "...RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "...RCWCCCCCRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "...CWCCCCCCRRRRRSSSSSSSSSSSSSSSSSSSSSSSRRR",
+    "..CCCCCCCCCRRRRRSggggggSggggggSgggggggSRRR",
+    ".RCCCCCCCCCRRRRRSgGgGggSgGgGggSggGgGggSRRR",
+    ".RRRRRRRRRRRRRRRSggggggSggggggSgggggggSRRR",
+    "RRRRRRRRRRRRRRRRSggggggSggggggSgggggggSRrr",
+    "LLRRRRRRRRRRRRRRSSSSSSSSSSSSSSSSSSSSSSSRRR",
+    "RRRRRRKKKRRRRRRRRRRRRRRRKKKRRRRRRKKKRRRRRR",
+    "RWWWWKKKKKWWWWWWWWWWWWWKKKKKWWWWKKKKKWWWWW",
+    "SSSRKKGGGKKRRRRRRRRRRRKKGGGKKRRKKGGGKKRRRR",
+    "...GKKGWGKKGGGGGGGGGGGKKGWGKKGGKKGWGKKGGG.",
+    "....KKGGGKK...........KKGGGKK..KKGGGKK....",
+    ".....KKKKK.............KKKKK....KKKKK.....",
+    "......KKK...............KKK......KKK......",
 };
 static const char *const VEH_FIRE_LADDER[] = {
-    "..SSSSSSSSSSSSSSSSSSSSSSSSSS",
-    "....RRRRRRRRRRRRRRRRRRRRRRRR",
-    "..ggRRRRRRRRRRRRRRRRRRRRRRRR",
-    ".gCCgRRRRRRRRRRRRRRRRRRRRRRR",
-    "RRRRRRRRRRRRRRRRRRRRRRRRRRRR",
-    "YRRRRRRRRRRRRRRRRRRRRRRRRRRr",
-    "RRRRRRRRRRRRRRRRRRRRRRRRRRRR",
-    "GGGGGGGGGGGGGGGGGGGGGGGGGGGG",
-    "..KKK........KKK.......KKK..",
-    ".KKGKK......KKGKK.....KKGKK.",
-    "..KKK........KKK.......KKK..",
+    ".SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "..S...S...S...S...S...S...S...S...S...S...S.",
+    ".SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+    "......RRRBBB........ggggg...................",
+    "...RRRRRRRRRRR......ggggg...................",
+    "...RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "...RCWCCCCCRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "...CWCCCCCCRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+    "..CCCCCCCCCRRRRRSSSSSSSSSSSSSSSSSSSSSSSSSRRR",
+    ".RCCCCCCCCCRRRRRSgggggggSgggggggSgggggggSRRR",
+    ".RRRRRRRRRRRRRRRSgggggggSgggggggSgggggggSRrr",
+    "LLRRRRRRRRRRRRRRSSSSSSSSSSSSSSSSSSSSSSSSSRRR",
+    "RRRRRRKKKRRRRRRRRRRRRRRRRRKKKRRRRRRKKKRRRRRR",
+    "RWWWWKKKKKWWWWWWWWWWWWWWWKKKKKWWWWKKKKKWWWWW",
+    "SSSRKKGGGKKRRRRRRRRRRRRRKKGGGKKRRKKGGGKKRRRR",
+    "...GKKGWGKKGGGGGGGGGGGGGKKGWGKKGGKKGWGKKGGG.",
+    "....KKGGGKK.............KKGGGKK..KKGGGKK....",
+    ".....KKKKK...............KKKKK....KKKKK.....",
+    "......KKK.................KKK......KKK......",
 };
 static const char *const VEH_ICE_CREAM_TRUCK[] = {
-    ".......O..............",
-    "...WWWWWWWWWWWWWWWWWW.",
-    ".ggWWWWWWWWWWWWWWWWWW.",
-    ".gCCgWWWWWWWWWWWWWWWW.",
-    "WWWWWWWWWWWWWWWWWWWWWW",
-    "WWWWCCCCCCCCCCCCWWWWWW",
-    "YWWWWWWWWWWWWWWWWWWWWr",
-    "BBBBBBBBBBBBBBBBBBBBBB",
-    "..KKK.............KKK.",
-    ".KKGKK...........KKGKK",
-    "..KKK.............KKK.",
+    ".......................WW...........",
+    ".....................WWWW...........",
+    ".....................RRRR...........",
+    "............GWWWWWWWWWTTWWWWWWWWWWWW",
+    "...WWWWWWWWWGWWWWWWWWWWWWWWWWWWWWWWW",
+    "...WWWWWWWWWGWWWRRWWRRWWRRWWRRWWRRWW",
+    "...WCWCCCCWWGWWWRWWWRWWWRWWWRWWWRWWW",
+    "...CWCCCCCWWGWWWCCCCCCCCCCCCCCCCCCWW",
+    "..CCCCCCCCWWGWWWCCOCCCRCCCNCCCCCCCWW",
+    ".WCCCCCCCCWWGWWWCCTCCCTCCCTCCCCCCCWW",
+    ".WWWWWWWWWWWGWWWCCCCCCCCCCCCCCCCCCWW",
+    "LLWWWWWWWWWWGWWSSSSSSSSSSSSSSSSSSSSW",
+    "WWWWWWKKKWWWGWWWWWWWWWWWWWWKKKWWWWrr",
+    "BBBBBKKKKKBBBBBBBBBBBBBBBBKKKKKBBBBB",
+    "BBBBKKGGGKKBBBBBBBBBBBBBBKKGGGKKBBBB",
+    ".GGGKKGWGKKGGGGGGGGGGGGGGKKGWGKKGGG.",
+    "....KKGGGKK..............KKGGGKK....",
+    ".....KKKKK................KKKKK.....",
+    "......KKK..................KKK......",
 };
 static const char *const VEH_SNOW_PLOUGH[] = {
-    "....OOOOOOOOOOOOOOOOOOOO",
-    "..ggOOOOOOOOOOOOOOOOOOOO",
-    "GgCCgOOOOOOOOOOOOOOOOOOO",
-    "GOOOOOOOOOOOOOOOOOOOOOOO",
-    "GOOOOOOOOOOOOOOOOOOOOOOO",
-    "GYOOOOOOOOOOOOOOOOOOOOOr",
-    "GOOOOOOOOOOOOOOOOOOOOOOO",
-    "GGGGGGGGGGGGGGGGGGGGGGGG",
-    "G.KKK..............KKK..",
-    "..KKGKK...........KKGKK.",
-    "...KKK..............KKK.",
+    "......................TTTTTTTTTTTTTTTT......",
+    "...................TTTTTTTTTTTTTTTTTTTTTTT..",
+    "..........YYY....ggggggggggggggggggggggggggg",
+    ".......OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    ".......OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "S......OCWCCCCCOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "SW.....CWCCCCCCOOOOOYYKKYYKKYYKKYYKKYYKKYYOO",
+    "SSG...CCCCCCCCCOOOOOYYKKYYKKYYKKYYKKYYKKYYOO",
+    "SSG..OCCCCCCCCCOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "SSG..OOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO",
+    "SSG.LLOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOrr",
+    "SSG.OOOOOOKKKOOOOOOOOOOOOOOOOOOOOOOKKKOOOOOO",
+    "SSGggOOOOKKKKKOOOOOOOOOOOOOOOOOOOOKKKKKOOOOO",
+    "SSGggSSOKKGGGKKOOOOOOOOOOOOOOOOOOKKGGGKKOOOO",
+    "SSG..gggKKGWGKKggggggggggggggggggKKGWGKKggg.",
+    "SSG.....KKGGGKK..................KKGGGKK....",
+    "SSG......KKKKK....................KKKKK.....",
+    "SSG.......KKK......................KKK......",
 };
 static const char *const VEH_PARADE_FLOAT[] = {
-    ".......R.W.B................",
-    "....AAAAAAAAAAAAAAAAAAAA....",
-    "...AAAAAAAAAAAAAAAAAAAAAA...",
-    "..RRRRRRRRRRRRRRRRRRRRRRRR..",
-    "..WWWWWWWWWWWWWWWWWWWWWWWW..",
-    "..BBBBBBBBBBBBBBBBBBBBBBBB..",
-    "..aaaaaaaaaaaaaaaaaaaaaaaa..",
-    "...gggggggggggggggggggggg...",
-    "....KKK..............KKK....",
-    "...KKGKK............KKGKK...",
-    "....KKK..............KKK....",
+    ".....................KK.....................",
+    "......RR..YY.........KKK...........BB..RR...",
+    ".....RRRRYYYY......KKKKK..........BBBBRRRR..",
+    ".....RRRRYYYY.......TTT...........BBBBRRRR..",
+    "......RR..YY........RRRR...........BB..RR...",
+    "......S...S.......TRRRRT...........S...S....",
+    "......S...S.HHHHHHHHHHHHHHHHHHHH...S...S....",
+    "......S...S.AAAAAAAAAAAAAAAAAAAA...S...S....",
+    "...AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...",
+    "...AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...",
+    "..HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH..",
+    ".RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.",
+    ".RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR.",
+    ".WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW.",
+    ".WWWWWWKKKKKWWWWWWWWWWWWWWWWWWWWKKKKKWWWWWW.",
+    ".BBBBBKKKKKKKBBBBBBBBBBBBBBBBBBKKKKKKKBBBBB.",
+    ".BBBBBKKGWGKKBBBBBBBBBBBBBBBBBBKKGWGKKBBBBB.",
+    ".ggaagKKKKKKKggaaggaaggaaggaaggKKKKKKKgaagg.",
+    ".......KKKKK....................KKKKK.......",
 };
 
 static const Vehicle VEHICLES[] = {
-    {VEH_SEDAN, 22, 10, 240, VW_ANY,    0x0FF, true },  // Sedan
-    {VEH_PICKUP, 22, 11, 200, VW_ANY,    0x0FF, true },  // Pickup
-    {VEH_HATCHBACK, 18, 10, 180, VW_ANY,    0x0FF, true },  // Hatchback
-    {VEH_WAGON, 22, 10, 160, VW_ANY,    0x0FF, true },  // Wagon
-    {VEH_PANEL_VAN, 20, 11, 140, VW_DAY,    0x036, true },  // Panel van
-    {VEH_LOADED_PICKUP, 22, 11, 100, VW_DAY,    0x01B, true },  // Loaded pickup
-    {VEH_MAIL_TRUCK, 18, 11, 100, VW_DAY,    0x000, true },  // Mail truck
-    {VEH_SCHOOL_BUS, 26, 11,  90, VW_DAY,    0x000, false},  // School bus
-    {VEH_BOX_TRUCK, 24, 11,  80, VW_DAY,    0x094, true },  // Box truck
-    {VEH_POLICE_CRUISER, 22, 11,  70, VW_ANY,    0x000, true },  // Police cruiser
-    {VEH_TRACTOR, 20, 11,  60, VW_DAY,    0x009, true },  // Tractor
-    {VEH_SHERIFF_SUV, 20, 11,  40, VW_ANY,    0x000, true },  // Sheriff SUV
-    {VEH_SHORT_BUS, 20, 11,  36, VW_DAY,    0x000, false},  // Short bus
-    {VEH_CAMPER, 24, 11,  30, VW_DAY,    0x214, true },  // Camper
-    {VEH_AMBULANCE, 22, 11,  24, VW_ANY,    0x000, false},  // Ambulance
-    {VEH_TOW_TRUCK_BOOM, 22, 11,  20, VW_ANY,    0x000, false},  // Tow truck (boom)
-    {VEH_DUMP_TRUCK, 22, 11,  18, VW_DAY,    0x000, false},  // Dump truck
-    {VEH_TOW_FLATBED, 22, 11,  16, VW_ANY,    0x000, true },  // Tow (flatbed)
-    {VEH_FIRE_PUMPER, 24, 11,  14, VW_ANY,    0x000, false},  // Fire pumper
-    {VEH_FIRE_LADDER, 28, 11,  10, VW_ANY,    0x000, false},  // Fire ladder
-    {VEH_ICE_CREAM_TRUCK, 22, 11,  12, VW_DAY,    0x000, false},  // Ice cream truck
-    {VEH_SNOW_PLOUGH, 24, 11, 120, VW_WINTER, 0x000, false},  // Snow plough
-    {VEH_PARADE_FLOAT, 28, 11, 200, VW_HOLIDAY, 0x00B, false},  // Parade float
+    {VEH_SEDAN, 34, 13, 240, VW_ANY,    0x0FF, true },  // Sedan
+    {VEH_PICKUP, 36, 15, 200, VW_ANY,    0x0FF, true },  // Pickup
+    {VEH_HATCHBACK, 28, 13, 180, VW_ANY,    0x0FF, true },  // Hatchback
+    {VEH_WAGON, 34, 13, 160, VW_ANY,    0x0FF, true },  // Wagon
+    {VEH_PANEL_VAN, 34, 17, 140, VW_DAY,    0x036, true },  // Panel van
+    {VEH_LOADED_PICKUP, 36, 15, 100, VW_DAY,    0x01B, true },  // Loaded pickup
+    {VEH_MAIL_TRUCK, 30, 17, 100, VW_DAY,    0x000, true },  // Mail truck
+    {VEH_SCHOOL_BUS, 44, 18,  90, VW_DAY,    0x000, false},  // School bus
+    {VEH_BOX_TRUCK, 40, 19,  80, VW_DAY,    0x094, true },  // Box truck
+    {VEH_POLICE_CRUISER, 34, 15,  70, VW_ANY,    0x000, true },  // Police cruiser
+    {VEH_TRACTOR, 30, 18,  60, VW_DAY,    0x009, true },  // Tractor
+    {VEH_SHERIFF_SUV, 34, 17,  40, VW_ANY,    0x000, true },  // Sheriff SUV
+    {VEH_SHORT_BUS, 32, 18,  36, VW_DAY,    0x000, false},  // Short bus
+    {VEH_CAMPER, 40, 18,  30, VW_DAY,    0x214, true },  // Camper
+    {VEH_AMBULANCE, 37, 19,  24, VW_ANY,    0x000, false},  // Ambulance
+    {VEH_TOW_TRUCK_BOOM, 38, 18,  20, VW_ANY,    0x000, false},  // Tow truck (boom)
+    {VEH_DUMP_TRUCK, 38, 18,  18, VW_DAY,    0x000, false},  // Dump truck
+    {VEH_TOW_FLATBED, 42, 16,  16, VW_ANY,    0x000, true },  // Tow (flatbed)
+    {VEH_FIRE_PUMPER, 42, 18,  14, VW_ANY,    0x000, false},  // Fire pumper
+    {VEH_FIRE_LADDER, 44, 19,  10, VW_ANY,    0x000, false},  // Fire ladder
+    {VEH_ICE_CREAM_TRUCK, 36, 19,  12, VW_DAY,    0x000, false},  // Ice cream truck
+    {VEH_SNOW_PLOUGH, 44, 18, 120, VW_WINTER, 0x000, false},  // Snow plough
+    {VEH_PARADE_FLOAT, 44, 19, 200, VW_HOLIDAY, 0x00B, false},  // Parade float
 };
 #define VEHICLE_COUNT ((int)(sizeof(VEHICLES) / sizeof(VEHICLES[0])))
 
@@ -2075,6 +2240,8 @@ static RGB vehicle_colour(char ch, const RGB *way) {
         case 'N': return (RGB){0, 170, 0};
         case 'n': return (RGB){0, 85, 0};
         case 'T': return (RGB){170, 85, 0};
+        case 'L': return (RGB){255, 255, 170};
+        case 'H': return way ? lighten(way[0]) : (RGB){255, 255, 255};
         case 'A': return way ? way[0] : (RGB){255, 255, 255};
         case 'a': return way ? way[1] : (RGB){85, 85, 85};
         default:  return (RGB){0, 0, 0};
@@ -2088,12 +2255,35 @@ static void draw_vehicle(GContext *ctx, const Vehicle *v, int x0, int y0,
     const RGB *way = (way_idx >= 0) ? VEH_WAYS[way_idx] : NULL;
     for (int j = 0; j < v->h; j++) {
         const char *row = v->rows[j];
-        for (int i = 0; i < v->w; i++) {
+        // Drawn in runs of one colour: a truck is ~700 pixels but only ~150
+        // runs, and every run is one fill.
+        for (int i = 0; i < v->w; ) {
             char ch = row[i];
-            if (ch == '\0') break;
+            int start = i;
+            while (i < v->w && row[i] == ch) i++;
             if (ch == '.') continue;
-            px(ctx, x0 + i, y0 - v->h + 1 + j, vehicle_colour(ch, way));
+            hline(ctx, x0 + start, x0 + i - 1, y0 - v->h + 1 + j,
+                  vehicle_colour(ch, way));
         }
+    }
+}
+
+// A moving car after dark has its headlights on: a dithered cone thrown ahead
+// from the lamp ('L') on its nose. Parked cars are switched off.
+static void draw_headlight_beam(GContext *ctx, const Vehicle *v, int x0, int y0) {
+    for (int j = 0; j < v->h; j++) {
+        const char *lamp = strchr(v->rows[j], 'L');
+        if (!lamp) continue;
+        int lx = x0 + (int)(lamp - v->rows[j]);
+        int ly = y0 - v->h + 1 + j;
+        for (int k = 1; k <= 14; k++) {
+            for (int dy = -(k / 6); dy <= k / 3; dy++) {
+                if (ly + dy <= y0 && dither(lx - k, ly + dy, k < 7 ? 2 : 1)) {
+                    px(ctx, lx - k, ly + dy, (RGB){255, 255, 85});
+                }
+            }
+        }
+        return;
     }
 }
 
@@ -2118,7 +2308,7 @@ static uint32_t veh_hash(uint32_t v) {
 static bool vehicle_eligible(const Vehicle *v, bool daylight, bool want_park) {
     if (want_park && !v->park) return false;
     if (v->when == VW_WINTER)  return s_season == SEA_WINTER;
-    if (v->when == VW_HOLIDAY) return s_holiday != HOL_NONE;
+    if (v->when == VW_HOLIDAY) return daylight && s_holiday != HOL_NONE;
     if (v->when == VW_DAY)     return daylight;
     return true;
 }
@@ -2152,16 +2342,18 @@ static const Vehicle *pick_vehicle(uint32_t h, bool daylight, bool want_park) {
 // stops a redraw from teleporting them.
 
 #if HAS_CARS
-static void draw_parked(GContext *ctx, int cur_min, bool daylight, int skip_slot) {
+static void draw_parked(GContext *ctx, int cur_min, bool daylight,
+                        int busy_x0, int busy_x1) {
     time_t now = time(NULL);
     struct tm *t = localtime(&now);
     uint32_t day = t ? (uint32_t)t->tm_yday : 0;
     for (int i = 0; i < CAR_COUNT; i++) {
-        if (i == skip_slot) continue;
         uint32_t h = veh_hash(day * 1000u + (uint32_t)(cur_min / 60) * 10u + i);
         const Vehicle *v = pick_vehicle(h, daylight, true);
         if (!v) continue;
-        draw_vehicle(ctx, v, CAR_X[i], STREET_Y - 1, pick_way(v->ways_mask, h >> 9));
+        int x = CAR_X[i] - v->w / 2;
+        if (busy_x0 <= x + v->w && busy_x1 >= x - 1) continue;
+        draw_vehicle(ctx, v, x, STREET_Y - 1, pick_way(v->ways_mask, h >> 9));
     }
 }
 #endif
@@ -2177,7 +2369,7 @@ static void draw_parked(GContext *ctx, int cur_min, bool daylight, int skip_slot
 // a different pool halfway over.
 
 #define TRAFFIC_SLOT_MIN 5
-#define TRAFFIC_PCT      22      // ~1 crossing an hour
+#define TRAFFIC_PCT      22      // two or three crossings an hour
 
 static int traffic_slot_hash(int cur_min, uint32_t *out) {
     time_t now = time(NULL);
@@ -2188,38 +2380,38 @@ static int traffic_slot_hash(int cur_min, uint32_t *out) {
     return 0;
 }
 
-// Returns the slot a passing vehicle occupies so the parked car there can be
-// left out — they compete for the same 11px band and cannot both have it.
-static int draw_traffic(GContext *ctx, GRect bounds, int cur_min,
-                        int sunrise, int sunset) {
+// Reports the span a passing vehicle covers so that any parked car there can be
+// left out — they compete for the same strip of kerb and cannot both have it. A
+// span rather than a slot number, because a bus is long enough to cover two.
+// With nothing passing the span is off-screen and matches no slot.
+static void draw_traffic(GContext *ctx, GRect bounds, int cur_min,
+                         int sunrise, int sunset, int *busy_x0, int *busy_x1) {
+    *busy_x0 = *busy_x1 = -1000;
 #if !HAS_CARS
     // Gabbro has no room for a vehicle at all — its kerb starts at y=232 and
-    // the sunrise/sunset row already occupies y=216..236, so an 11px sprite on
-    // the road would be three-quarters behind the chrome. That is exactly why
+    // the sunrise/sunset row already occupies y=216..236, so a sprite on
+    // the road would be mostly behind the chrome. That is exactly why
     // it has no parked cars either; passing traffic is no different.
     (void)ctx; (void)bounds; (void)cur_min; (void)sunrise; (void)sunset;
-    return -1;
 #else
     uint32_t h;
     traffic_slot_hash(cur_min, &h);
-    if ((h % 100u) >= TRAFFIC_PCT) return -1;
+    if ((h % 100u) >= TRAFFIC_PCT) return;
 
     int win_start = (cur_min / TRAFFIC_SLOT_MIN) * TRAFFIC_SLOT_MIN;
     bool daylight = minute_in_window(win_start, sunrise, sunset);
 
     const Vehicle *v = pick_vehicle(h >> 7, daylight, false);
-    if (!v) return -1;
+    if (!v) return;
 
     int step = cur_min % TRAFFIC_SLOT_MIN;
     int first = bounds.size.w - 1;
     int last = 1 - (int)v->w;
     int x = first - ((first - last) * step) / (TRAFFIC_SLOT_MIN - 1);
+    if (!daylight) draw_headlight_beam(ctx, v, x, STREET_Y - 1);
     draw_vehicle(ctx, v, x, STREET_Y - 1, pick_way(v->ways_mask, h >> 17));
-
-    for (int i = 0; i < CAR_COUNT; i++) {
-        if (x < CAR_X[i] + 26 && x + v->w > CAR_X[i]) return i;
-    }
-    return -1;
+    *busy_x0 = x;
+    *busy_x1 = x + (int)v->w - 1;
 #endif
 }
 
@@ -2269,8 +2461,12 @@ static bool holiday_lit(SkyPhase phase) { return lights_wanted(phase); }
 // Bunting swagged in shallow arcs. An arc, not a straight band: a flat stripe
 // of colour under a cornice reads as paint, and the point of bunting is that
 // it hangs.
+//
+// `next` carries the colour cycle on from one shop to the next. A shop only has
+// room for two or three swags, so restarting the cycle at every shopfront meant
+// the blue of red-white-and-blue, and most of a rainbow, never appeared.
 static void draw_swag(GContext *ctx, int x0, int x1, int y,
-                      const RGB *cols, int ncol, int depth) {
+                      const RGB *cols, int ncol, int *next, int depth) {
     int span = x1 - x0;
     if (span < 8) return;
     int n = span / 14;
@@ -2278,7 +2474,7 @@ static void draw_swag(GContext *ctx, int x0, int x1, int y,
     int seg = span / n;
     if (seg < 4) return;
     for (int i = 0; i < n; i++) {
-        RGB c = cols[i % ncol];
+        RGB c = cols[(*next)++ % ncol];
         int sx = x0 + seg * i;
         for (int k = 0; k <= seg; k++) {
             // sin over the segment, from the fixed-point table
@@ -2395,17 +2591,25 @@ static void draw_pumpkin(GContext *ctx, int x, int base_y, int r,
     }
 }
 
+// A shock of dried corn: stalks splayed above and below the twine that binds
+// them, with leaves breaking off to either side.
 static void draw_cornstalk(GContext *ctx, int x, int base_y, int h) {
-    static const int8_t off[3] = {-2, 0, 2};
-    for (int i = 0; i < 3; i++) {
-        for (int k = 0; k < h; k++) {
-            int32_t a = DEG_TO_TRIGANGLE((k * 17) % 360);
-            int w = (int)(((int64_t)sin_lookup(a) * (1 + i % 2)) / TRIG_MAX_RATIO);
-            px(ctx, x + off[i] + w, base_y - k,
-               (k % 2) ? (RGB){255, 255, 85} : (RGB){170, 170, 0});
+    static const RGB straw[3] = {{255, 255, 85}, {255, 170, 0}, {170, 170, 0}};
+    int tie = h / 2;
+    for (int k = 0; k <= h; k++) {
+        int from = (k > tie) ? k - tie : tie - k;
+        for (int i = -2; i <= 2; i++) {
+            px(ctx, x + i + (i * from) / (h / 2 + 2), base_y - k, straw[(i + 2) % 3]);
+        }
+        if (k > tie && (k % 4) == 0) {
+            int s = (k % 8) ? 1 : -1;
+            int hw = 2 + (2 * from) / (h / 2 + 2);
+            px(ctx, x + s * (hw + 1), base_y - k, straw[2]);
+            px(ctx, x + s * (hw + 2), base_y - k + 1, straw[2]);
         }
     }
-    hline(ctx, x - 3, x + 3, base_y - h / 2, (RGB){170, 85, 0});
+    hline(ctx, x - 2, x + 2, base_y - tie, (RGB){170, 0, 0});
+    hline(ctx, x - 2, x + 2, base_y - tie + 1, (RGB){170, 0, 0});
 }
 
 static void draw_cobweb(GContext *ctx, int x, int y, int size) {
@@ -2420,11 +2624,22 @@ static void draw_cobweb(GContext *ctx, int x, int y, int size) {
     }
 }
 
-static void draw_bat(GContext *ctx, int x, int y) {
-    px(ctx, x - 3, y, BLACK);
-    px(ctx, x + 3, y, BLACK);
-    hline(ctx, x - 3, x + 3, y + 1, BLACK);
-    hline(ctx, x - 1, x + 1, y + 2, BLACK);
+// Black on a night sky is nearly nothing, so the wings carry a dark violet
+// edge and the eyes are lit. They beat once a minute, with the redraw.
+static void draw_bat(GContext *ctx, int x, int y, bool wings_up) {
+    static const char *const UP[]   = {"v.........v", "Kv..K.K..vK", "KKvvKKKvvKK",
+                                       ".KKKYKYKKK.", "...KKKKK...", ".....K....."};
+    static const char *const DOWN[] = {"....K.K....", "..vvKKKvv..", ".vKKYKYKKv.",
+                                       "vKKKKKKKKKv", "K.K..K..K.K", "K.........K"};
+    const char *const *rows = wings_up ? UP : DOWN;
+    for (int j = 0; j < 6; j++) {
+        for (int i = 0; i < 11; i++) {
+            char ch = rows[j][i];
+            if (ch == '.') continue;
+            px(ctx, x - 5 + i, y + j, ch == 'Y' ? HOL_GOLD
+                                    : ch == 'v' ? (RGB){170, 85, 170} : BLACK);
+        }
+    }
 }
 
 static void draw_us_flag(GContext *ctx, int x, int y) {
@@ -2515,17 +2730,26 @@ static void draw_present(GContext *ctx, int x, int base_y, RGB c) {
 
 static void draw_holiday_sky(GContext *ctx, SkyPhase phase) {
     if (s_holiday == HOL_HALLOWEEN && phase != PHASE_DAY) {
-        draw_bat(ctx, SCREEN_W / 3, PENNANT_Y - 10);
-        draw_bat(ctx, (SCREEN_W * 3) / 4, PENNANT_Y - 4);
-        draw_bat(ctx, SCREEN_W / 2, PENNANT_Y - 18);
+        // Below the clock, above the pennants, drifting a little each minute.
+        int by = CLOCK_RECT_Y + CLOCK_RECT_H;
+        draw_bat(ctx, SCREEN_W / 5 + (s_frame * 3) % 11, by + 4, s_frame & 1);
+        draw_bat(ctx, (SCREEN_W * 4) / 5 - (s_frame * 5) % 13, by + 2, !(s_frame & 1));
+        draw_bat(ctx, SCREEN_W / 2 + (s_frame * 7) % 9, by + 1, s_frame & 1);
     }
     if (s_fireworks) {
         int top = CLOCK_RECT_Y + CLOCK_RECT_H + 4;
         int band = ROOF_HIGHEST - top;
         if (band < 12) band = 12;
-        draw_firework(ctx, SCREEN_W / 5, top + band / 3, 10, HOL_GOLD);
-        draw_firework(ctx, (SCREEN_W * 4) / 5, top + band / 6, 9, (RGB){255, 85, 85});
-        draw_firework(ctx, SCREEN_W / 2, top + (band * 2) / 3, 7, (RGB){85, 170, 255});
+        // A different volley every minute. Fixed bursts read as wallpaper.
+        static const RGB SHELL[5] = {{255,255,85}, {255,85,85}, {85,170,255},
+                                     {85,255,85}, {255,85,255}};
+        static const uint8_t AT[3] = {20, 80, 50};       // % across
+        for (int i = 0; i < 3; i++) {
+            int h = hash3(s_frame, i, 11);
+            draw_firework(ctx, (SCREEN_W * AT[i]) / 100 + (h % 25) - 12,
+                          top + 4 + (h / 25) % (band - 8), 7 + (h % 5),
+                          SHELL[(s_frame + i * 2) % 5]);
+        }
     }
 }
 
@@ -2539,6 +2763,7 @@ static void draw_holiday_facades(GContext *ctx, SkyPhase phase) {
     static const RGB RAINBOW[6] = {{255,0,0}, {255,170,0}, {255,255,0},
                                    {0,170,0}, {0,85,255}, {170,0,170}};
 
+    int swag = 0;
     for (int i = 0; i < SHOP_COUNT; i++) {
         const Shop *sh = &SHOPS[i];
         int x0 = sh->x0 + 2, x1 = sh->x1 - 2;
@@ -2547,25 +2772,25 @@ static void draw_holiday_facades(GContext *ctx, SkyPhase phase) {
 
         switch (s_holiday) {
             case HOL_VALENTINES:
-                draw_swag(ctx, x0, x1, sy, LOVE, 2, 4);
+                draw_swag(ctx, x0, x1, sy, LOVE, 2, &swag, 4);
                 draw_heart(ctx, cx, MOTIF_Y, MOTIF_R, HOL_RED);
                 break;
             case HOL_MEMORIAL:
             case HOL_LABOR:
             case HOL_JULY4:
-                draw_swag(ctx, x0, x1, sy, PATRIOT, 3, 5);
+                draw_swag(ctx, x0, x1, sy, PATRIOT, 3, &swag, 5);
                 draw_us_flag(ctx, cx - 5, MOTIF_Y - 4);
                 break;
             case HOL_PRIDE:
-                draw_swag(ctx, x0, x1, sy, RAINBOW, 6, 4);
+                draw_swag(ctx, x0, x1, sy, RAINBOW, 6, &swag, 4);
                 draw_pride_flag(ctx, cx - 5, MOTIF_Y - 4);
                 break;
             case HOL_HALLOWEEN:
-                draw_swag(ctx, x0, x1, sy, HALLOW, 2, 4);
+                draw_swag(ctx, x0, x1, sy, HALLOW, 2, &swag, 4);
                 if (i < 4) draw_cobweb(ctx, sh->x0 + 5, GROUND_Y - DISP_TOP + 1, 7);
                 break;
             case HOL_THANKSGIVING:
-                draw_swag(ctx, x0, x1, sy, AUTUMN, 2, 3);
+                draw_swag(ctx, x0, x1, sy, AUTUMN, 2, &swag, 3);
                 draw_wreath(ctx, cx, MOTIF_Y, MOTIF_R, (RGB){170, 85, 0});
                 break;
             case HOL_CHRISTMAS:
@@ -2967,14 +3192,19 @@ static void canvas_update_proc(Layer *layer, GContext *ctx) {
     draw_hydrant(ctx, HYDRANT_X, GROUND_Y - 1, tone);
     draw_mailbox(ctx, MAILBOX_X, GROUND_Y - 1, tone);
 
-    // Traffic first so it can report which kerbside slot it is passing; that
-    // parked car is then left out, because the two cannot share the band.
-    int busy = draw_traffic(ctx, bounds, cur_min, s_sunrise_min, s_sunset_min);
+    // Pumpkins, presents and the tree stand on the sidewalk against the shops,
+    // so they go down before the vehicles, which pass in front of them.
+    draw_holiday_street(ctx, phase);
+
+    // Traffic first so it can report the stretch of kerb it is covering; any
+    // parked car there is then left out, because the two cannot share it.
+    int busy_x0, busy_x1;
+    draw_traffic(ctx, bounds, cur_min, s_sunrise_min, s_sunset_min,
+                 &busy_x0, &busy_x1);
 #if HAS_CARS
-    draw_parked(ctx, cur_min, is_day, busy);
+    draw_parked(ctx, cur_min, is_day, busy_x0, busy_x1);
 #endif
 
-    draw_holiday_street(ctx, phase);
     draw_holiday_front(ctx, phase);
 
     draw_precip(ctx, bounds, cat, s_frame);
