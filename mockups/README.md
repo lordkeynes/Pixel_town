@@ -172,13 +172,15 @@ vehicle.
 y=206, and the sunrise/sunset row sits at y=204..224 — straight across the
 road. Two things follow, and both cost a redraw to learn:
 
-- **Sprites are capped at 11 rows with the wheels in the last three.** The
-  first pass drew them 13 rows tall on the parked cars' baseline at
-  `STREET_Y + 2`, and the chrome ate the bottom half of every one — wheels
-  included. Each vehicle read as a coloured slab hovering at the kerb. The
-  baseline is now `STREET_Y - 1`.
+- **The baseline is `STREET_Y - 1`.** The first pass sat two pixels below the
+  kerb and the chrome ate the bottom half of every sprite, wheels included.
+- **Vehicles grow up, not down.** The second pass capped every sprite at 11
+  rows to fit the clear strip, and the whole street came out as toy cars. Only
+  the bottom edge is constrained: at the kerb a vehicle is in front of the
+  shops, so it can stand against their glass. Cars are now 13 rows and trucks
+  17-19, against a 21px shop door.
 - **Traffic and parked cars cannot both have the street.** They compete for the
-  same 11px band, so `scene_main_street(cv, phase, cars=N)` takes a count and
+  same strip of kerb, so `scene_main_street(cv, phase, cars=N)` takes a count and
   the drive-by scenes drop to one or two parked cars. If this ships, the parked
   cars should move to the same baseline — in these mock-ups they are still at
   the old one, which is why the red car's wheels are clipped and the bus's are
@@ -187,7 +189,7 @@ road. Two things follow, and both cost a redraw to learn:
 ### `check_roster()` — run before trusting the sheet
 
 `vehicles.check_roster()` asserts that every entry listing colourways actually
-has `A`/`a` slots, that no sprite exceeds 32x11, and that nothing has unused
+has `A`/`a` slots, that no sprite exceeds 44x19, and that nothing has unused
 slots. `render_vehicles.py` refuses to run if it fails.
 
 It exists because the snow plough shipped through the first variant pass

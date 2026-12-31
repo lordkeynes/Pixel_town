@@ -44,6 +44,13 @@ MAIN = os.path.join(ROOT, "src", "c", "main.c")
 # composition is reproducible.
 RISE, SET = 421, 1214
 
+# The calendar date is pinned as well. It picks the holiday dressing, the date
+# in the status row and which vehicles are out, so an unpinned run shoots
+# whatever day it happens to be: the 1.4 to 1.6 listings all showed Labor Day
+# bunting for that reason. This is an ordinary Tuesday with no holiday on it,
+# and with a camper and a tractor in town.
+DATE = (2027, 8, 24)
+
 # name, cur_min, weather code, cloud cover, temp, season, body, moon arc frac
 #
 # Day sits at frac 0.25: the sun clears the clock's baseline and lands left of
@@ -79,6 +86,17 @@ def sh(cmd, t=300):
 
 def patch(base, cur_min, code, cover, temp, season, body, moon_frac):
     src = base
+
+    include = "#include <string.h>\n"
+    assert include in src, "include anchor moved"
+    src = src.replace(include, include + (
+        "static time_t preview_now(void) {  /* PREVIEW */\n"
+        "    struct tm t = {.tm_year = %d, .tm_mon = %d, .tm_mday = %d,\n"
+        "                   .tm_hour = %d, .tm_min = %d};\n"
+        "    return mktime(&t);\n"
+        "}\n"
+        "#define time(p) preview_now()  /* PREVIEW */\n"
+        % (DATE[0] - 1900, DATE[1] - 1, DATE[2], cur_min // 60, cur_min % 60)), 1)
 
     state = (
         "\n    cur_min = %d;  /* PREVIEW */"
